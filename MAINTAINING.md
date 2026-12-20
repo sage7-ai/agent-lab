@@ -123,6 +123,16 @@ done
 
 `verify_checkpoints.py` passed for all ten days on 2026-12-18, including after the review fixes.
 
+## Lab catalogue and checks
+
+`labs/catalog.json` maps each course day with a lab (`<course>/<day>`) to its starting branch and to a check in
+`labs/checks.py`; `labs/lab.py` is the `lab` command the sandbox puts on the path (`lab`, `lab check`, `lab diff`,
+`lab start`). Code days check that `pytest` passes and that the tests weren't edited; written days check that the
+artefacts exist and hold together (they don't grade judgment: that's Sage's job on the course page). The sandbox image
+(sage7-platform `sandbox/lab`) carries a bare clone of this repository with every branch and starts each sandbox on the
+lab's branch. When a day's lab changes in the course, update its catalogue entry and check, and run
+`pytest tests/test_labs.py`. Course text stays out of this repository: goals here are one line in our own words.
+
 ## CI
 
 `.github/workflows/ci.yml` runs the offline tests on every push and pull request. The eval gate job runs on pull
