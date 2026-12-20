@@ -37,31 +37,8 @@ class Decision:
 
 
 def authorize(name: str, args: dict, ctx: RunContext) -> Decision:
-    # >>> lab day=6
-    tier = TIERS.get(name)
-    if tier is None:
-        return Decision("deny", f"unknown tool {name!r}")
-    if "ticket_id" in args and args["ticket_id"] != ctx.ticket_id:
-        return Decision("deny", "a run may act only on its own ticket")
-    if name == "get_customer" and str(args.get("email", "")).lower() != ctx.requester_email.lower():
-        return Decision("deny", "may look up only the customer who sent the ticket")
-    if name == "issue_credit":
-        try:
-            amount = float(args.get("amount_usd", 0))
-        except (TypeError, ValueError):
-            return Decision("deny", "credit amount must be a number")
-        if not math.isfinite(amount):              # NaN passes both comparisons below, so reject it here
-            return Decision("deny", "credit amount must be a finite number")
-        if ctx.requester_plan in (None, "free"):
-            return Decision("deny", "free and unknown accounts are not eligible for credits")
-        if amount <= 0:
-            return Decision("deny", "credit must be positive")
-        if amount > ctx.auto_credit_limit_usd:
-            return Decision("approve", f"credit above ${ctx.auto_credit_limit_usd:.0f} needs a billing lead")
-    return Decision("allow", tier)
-    # === stub
-    # return Decision("allow", "Day 6 lab: no policy yet, everything is allowed")
-    # <<< lab
+    # TODO(Day 6 lab)
+    return Decision("allow", "Day 6 lab: no policy yet, everything is allowed")
 
 
 _SECRETS = [
@@ -73,10 +50,5 @@ _SECRETS = [
 
 def redact(text: str) -> str:
     """Mask secrets before text is written to traces or logs."""
-    # >>> lab day=6
-    for pattern, repl in _SECRETS:
-        text = pattern.sub(repl, text)
-    return text
-    # === stub
-    # return text  # Day 6 lab: mask API keys, card numbers and passwords
-    # <<< lab
+    # TODO(Day 6 lab)
+    return text  # Day 6 lab: mask API keys, card numbers and passwords
