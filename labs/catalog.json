@@ -1,0 +1,21 @@
+{
+  "_about": "Lab starting points for SAGE7 Learn. Key: <course>/<day>. start: the branch the lab begins on. check: the check in labs/checks.py that `lab check` runs.",
+  "_courses": {"build-production-agents": "Build production agents", "evals-in-depth": "Evals in depth", "leading-ai-teams": "Leading an AI-assisted team"},
+  "build-production-agents/1": {"start": "day-01", "check": "tests", "goal": "Implement cost_usd in agentlab/pricing.py so every usage counter is priced."},
+  "build-production-agents/2": {"start": "day-02", "check": "tests", "goal": "Implement run_agent in agentlab/loop.py, and add a tool to the MCP server."},
+  "build-production-agents/3": {"start": "day-03", "check": "tests", "goal": "Implement BM25.search and recall_at_k in agentlab/kb.py, and assert_append_only in agentlab/context.py."},
+  "build-production-agents/4": {"start": "day-04", "check": "tests", "goal": "Implement pass_at_k and pass_hat_k in evals/metrics.py, and check in evals/gate.py."},
+  "build-production-agents/5": {"start": "day-05", "check": "tests", "goal": "Implement percentile in agentlab/latency.py (nearest rank)."},
+  "build-production-agents/6": {"start": "day-06", "check": "tests", "goal": "Implement authorize and redact in agentlab/policy.py."},
+  "build-production-agents/7": {"start": "day-07", "check": "tests", "goal": "Make issue_credit idempotent in agentlab/store.py; implement backoff_delays and call_with_retry in agentlab/retry.py."},
+  "build-production-agents/8": {"start": "day-08", "check": "tests", "goal": "Implement bucket in agentlab/flags.py and the prompt content hash in agentlab/prompts.py."},
+  "build-production-agents/9": {"start": "day-09", "check": "tests", "goal": "Implement summarize and psi in agentlab/report.py."},
+  "build-production-agents/10": {"start": "day-10", "check": "capstone", "goal": "Ship lookup_invoice: eval tasks first, then data/invoices.json, the tool, its policy, and a green test suite."},
+  "evals-in-depth/1": {"start": "main", "check": "eid1", "goal": "Read results by hand: analysis/notes.csv, a failure taxonomy in analysis/taxonomy.md, and three new tasks in evals/dataset.jsonl."},
+  "evals-in-depth/2": {"start": "main", "check": "eid2", "goal": "Label replies yourself in analysis/labels.csv, measure the judge with analysis/judge_check.py, and reword its criterion in evals/judge.py."},
+  "evals-in-depth/3": {"start": "main", "check": "eid3", "goal": "Write analysis/stats.py (mean, standard error, 95% interval, paired comparison) and a prompts/triage/v2.md to compare."},
+  "evals-in-depth/4": {"start": "main", "check": "eid4", "goal": "Audit the task set: analysis/audit.csv, passing evals/fixtures/reference.jsonl, two should-not-act tasks, evals/suites.json."},
+  "evals-in-depth/5": {"start": "main", "check": "eid5", "goal": "Write evals/gate2.py with tests, and analysis/tiers.md, analysis/online.md and analysis/eval-report.md."},
+  "leading-ai-teams/2": {"start": "main", "check": "lat2", "goal": "Predict five policy verdicts in predictions.txt, check them against agentlab/policy.py, then write working-agreement.md."},
+  "leading-ai-teams/4": {"start": "main", "check": "lat4", "goal": "Record a baseline, score the candidate into candidate.json, run the gate, and write a five-line ship-memo.md."}
+}
