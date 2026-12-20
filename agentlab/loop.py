@@ -83,7 +83,6 @@ def run_agent(client, settings: Settings, prompt: Prompt, ticket: dict, toolbox:
     first_turn = saved["turn"] + 1 if saved else 1
     cost, models = (saved["cost"] if saved else 0.0), []
 
-    # >>> lab day=2
     for turn in range(first_turn, settings.max_turns + 1):
         params = llm.build_request(settings, prompt.text, TOOLS, list(messages))
         t0 = time.perf_counter()
@@ -132,6 +131,3 @@ def run_agent(client, settings: Settings, prompt: Prompt, ticket: dict, toolbox:
         if cost > settings.max_cost_usd:
             return RunResult("budget_exceeded", "", turn, cost, toolbox.actions, messages, models)
     return RunResult("max_turns", "", settings.max_turns, cost, toolbox.actions, messages, models)
-    # === stub
-    # raise NotImplementedError("Day 2 lab: write the loop. Call the model, append its turn, run tools, repeat.")
-    # <<< lab
