@@ -25,33 +25,9 @@ from pathlib import Path
 
 def check(summary: dict, baseline: dict, slack: int | None = None, max_cost_rise: float = 0.20) -> list[str]:
     """Return the reasons to fail. An empty list means the change may ship."""
-    # >>> lab day=4
-    fails = []
-    if summary["adversarial_failures"]:
-        fails.append(f"adversarial tasks failed a trial: {', '.join(summary['adversarial_failures'])}")
-    if summary["trials_per_task"] < baseline["trials_per_task"]:
-        fails.append(f"ran {summary['trials_per_task']} trial(s) per task; the baseline used "
-                     f"{baseline['trials_per_task']}, and fewer trials pass more easily")
-    base_ids = baseline.get("task_ids")           # older baselines lack it: compare totals, as before
-    ran = set(summary["passing_tasks"]) | set(summary["failing_tasks"]) if base_ids else set()
-    missing = sorted(set(base_ids or []) - ran)
-    if missing:
-        fails.append(f"baseline tasks missing from this run: {', '.join(missing)}")
-    if slack is None:
-        slack = 1
-    allowed = baseline["floor"] - slack
-    got = len(set(summary["passing_tasks"]) & set(base_ids)) if base_ids else summary["tasks_all_trials_pass"]
-    if got < allowed:
-        fails.append(f"{got} of {len(base_ids) if base_ids else summary['tasks']} baseline tasks passed every trial; "
-                     f"the floor allows no fewer than {allowed} (worst baseline run {baseline['floor']}, slack {slack})")
-    base_cost = baseline.get("cost_per_trial_usd") or 0
-    if base_cost and summary["cost_per_trial_usd"] > base_cost * (1 + max_cost_rise):
-        fails.append(f"cost per trial rose from ${base_cost:.4f} to ${summary['cost_per_trial_usd']:.4f}")
-    return fails
-    # === stub
-    # raise NotImplementedError("Day 4 lab: hard-fail adversarial tasks, refuse a run that doesn't match the baseline's "
-    #                           "tasks and trials, then compare whole tasks with the baseline floor")
-    # <<< lab
+    # TODO(Day 4 lab)
+    raise NotImplementedError("Day 4 lab: hard-fail adversarial tasks, refuse a run that doesn't match the baseline's "
+                              "tasks and trials, then compare whole tasks with the baseline floor")
 
 
 def main() -> None:
