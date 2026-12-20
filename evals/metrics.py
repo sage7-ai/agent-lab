@@ -13,25 +13,13 @@ from math import comb
 
 
 def pass_at_k(n: int, c: int, k: int) -> float:
-    # >>> lab day=4
-    if k > n:
-        raise ValueError("k cannot exceed the number of trials")
-    if n - c < k:
-        return 1.0
-    return 1.0 - comb(n - c, k) / comb(n, k)
-    # === stub
-    # raise NotImplementedError("Day 4 lab: unbiased pass@k")
-    # <<< lab
+    # TODO(Day 4 lab)
+    raise NotImplementedError("Day 4 lab: unbiased pass@k")
 
 
 def pass_hat_k(n: int, c: int, k: int) -> float:
-    # >>> lab day=4
-    if k > n:
-        raise ValueError("k cannot exceed the number of trials")
-    return comb(c, k) / comb(n, k)
-    # === stub
-    # raise NotImplementedError("Day 4 lab: pass^k, the chance all k trials succeed")
-    # <<< lab
+    # TODO(Day 4 lab)
+    raise NotImplementedError("Day 4 lab: pass^k, the chance all k trials succeed")
 
 
 def mean(xs: list[float]) -> float:
