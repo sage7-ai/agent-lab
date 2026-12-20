@@ -83,55 +83,5 @@ def run_agent(client, settings: Settings, prompt: Prompt, ticket: dict, toolbox:
     first_turn = saved["turn"] + 1 if saved else 1
     cost, models = (saved["cost"] if saved else 0.0), []
 
-    # >>> lab day=2
-    for turn in range(first_turn, settings.max_turns + 1):
-        params = llm.build_request(settings, prompt.text, TOOLS, list(messages))
-        t0 = time.perf_counter()
-        response = llm.create(client, settings, params)
-        ms = (time.perf_counter() - t0) * 1000
-        usage = llm.usage_of(response)
-        served_by = getattr(response, "model", None) or settings.model
-        billed = llm.usage_lines(response, settings.model)          # one line per attempt, incl. fallbacks
-        turn_cost, estimated = pricing.price_lines(billed)
-        cost += turn_cost
-        models.append(served_by)
-        tracer.span("model", ms, turn=turn, **{
-            "gen_ai.operation.name": "chat", "gen_ai.request.model": settings.model,
-            "gen_ai.response.model": served_by, "gen_ai.usage.input_tokens": usage["input_tokens"],
-            "gen_ai.usage.output_tokens": usage["output_tokens"],
-            "cache_read_tokens": usage["cache_read_input_tokens"],
-            "cache_write_tokens": usage["cache_creation_input_tokens"],
-            "stop_reason": response.stop_reason, "cost_usd": round(turn_cost, 6), "cost_estimated": estimated,
-            "billed_models": sorted({m for m, _ in billed}),
-            "prompt_version": prompt.version, "prompt_sha": prompt.sha})
-
-        # Append the assistant turn exactly as received. The history is append-only.
-        messages.append({"role": "assistant", "content": [llm.block_to_dict(b) for b in response.content]})
-
-        if response.stop_reason == "refusal":
-            return RunResult("refused", "", turn, cost, toolbox.actions, messages, models)
-        if response.stop_reason == "max_tokens":
-            # A tool call cut off mid-way is not safe to run. Stop and hand off.
-            return RunResult("truncated", llm.text_of(response), turn, cost, toolbox.actions, messages, models)
-        if response.stop_reason == "pause_turn":
-            continue
-        calls = [b for b in response.content if b.type == "tool_use"]
-        if not calls:
-            return RunResult("done", llm.text_of(response), turn, cost, toolbox.actions, messages, models)
-
-        results = []
-        for call in calls:   # all results go back in ONE user message
-            t1 = time.perf_counter()
-            block = toolbox.execute(call.id, call.name, dict(call.input))
-            tracer.span("tool", (time.perf_counter() - t1) * 1000, turn=turn, tool=call.name,
-                        outcome=toolbox.actions[-1].outcome, args=call.input)
-            results.append(block)
-        messages.append({"role": "user", "content": results})
-        checkpoint.save(ticket["id"], messages, turn, cost)
-
-        if cost > settings.max_cost_usd:
-            return RunResult("budget_exceeded", "", turn, cost, toolbox.actions, messages, models)
-    return RunResult("max_turns", "", settings.max_turns, cost, toolbox.actions, messages, models)
-    # === stub
-    # raise NotImplementedError("Day 2 lab: write the loop. Call the model, append its turn, run tools, repeat.")
-    # <<< lab
+    # TODO(Day 2 lab)
+    raise NotImplementedError("Day 2 lab: write the loop. Call the model, append its turn, run tools, repeat.")

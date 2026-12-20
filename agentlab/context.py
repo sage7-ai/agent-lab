@@ -26,19 +26,8 @@ def assert_append_only(prev: dict, nxt: dict) -> None:
     `prev` and `nxt` are two consecutive request bodies of the same run. system and tools must be identical, and every
     message in prev must appear unchanged, in the same position, in nxt.
     """
-    # >>> lab day=3
-    for key in ("system", "tools", "model"):
-        if _canon(prev.get(key)) != _canon(nxt.get(key)):
-            raise HistoryEdited(f"'{key}' changed between requests")
-    pm, nm = prev.get("messages", []), nxt.get("messages", [])
-    if len(nm) < len(pm):
-        raise HistoryEdited(f"history shrank from {len(pm)} to {len(nm)} messages")
-    for i, (a, b) in enumerate(zip(pm, nm)):
-        if _canon(a) != _canon(b):
-            raise HistoryEdited(f"messages[{i}] was edited")
-    # === stub
-    # raise NotImplementedError("Day 3 lab: compare system, tools and every earlier message")
-    # <<< lab
+    # TODO(Day 3 lab)
+    raise NotImplementedError("Day 3 lab: compare system, tools and every earlier message")
 
 
 COMPACT_PROMPT = (

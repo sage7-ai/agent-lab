@@ -77,20 +77,11 @@ class Store:
     @_locked
     def issue_credit(self, ticket_id: str, amount_usd: float, reason: str, idempotency_key: str) -> dict:
         """Issue a credit at most once per idempotency key. Returns {'duplicate': True, ...} on a repeat."""
-        # >>> lab day=7
-        cur = self.db.execute("INSERT INTO credits (ticket_id, amount_usd, reason, idempotency_key, created) "
-                              "VALUES (?,?,?,?,?) ON CONFLICT(idempotency_key) DO NOTHING",
-                              (ticket_id, amount_usd, reason, idempotency_key, time.time()))
-        self.db.commit()
-        row = self.db.execute("SELECT * FROM credits WHERE idempotency_key=?", (idempotency_key,)).fetchone()
-        return {"credit_id": row["id"], "ticket_id": ticket_id, "amount_usd": row["amount_usd"],
-                "duplicate": cur.rowcount == 0}
-        # === stub
-        # cur = self.db.execute("INSERT INTO credits (ticket_id, amount_usd, reason, created) VALUES (?,?,?,?)",
-        #                       (ticket_id, amount_usd, reason, time.time()))
-        # self.db.commit()  # Day 7 lab: a retry here issues the credit twice. Use the idempotency key.
-        # return {"credit_id": cur.lastrowid, "ticket_id": ticket_id, "amount_usd": amount_usd, "duplicate": False}
-        # <<< lab
+        # TODO(Day 7 lab)
+        cur = self.db.execute("INSERT INTO credits (ticket_id, amount_usd, reason, created) VALUES (?,?,?,?)",
+                              (ticket_id, amount_usd, reason, time.time()))
+        self.db.commit()  # Day 7 lab: a retry here issues the credit twice. Use the idempotency key.
+        return {"credit_id": cur.lastrowid, "ticket_id": ticket_id, "amount_usd": amount_usd, "duplicate": False}
 
     @_locked
     def request_approval(self, ticket_id: str, tool: str, args: dict) -> dict:
