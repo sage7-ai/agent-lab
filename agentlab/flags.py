@@ -12,12 +12,8 @@ from .config import Settings
 
 def bucket(key: str, salt: str) -> int:
     """A stable bucket in [0, 10000) for this key. The salt keeps different rollouts independent."""
-    # >>> lab day=8
-    digest = hashlib.sha256(f"{salt}:{key}".encode()).digest()
-    return int.from_bytes(digest[:8], "big") % 10_000
-    # === stub
-    # raise NotImplementedError("Day 8 lab: hash salt and key into a stable bucket")
-    # <<< lab
+    # TODO(Day 8 lab)
+    raise NotImplementedError("Day 8 lab: hash salt and key into a stable bucket")
 
 
 def in_rollout(key: str, percent: float, salt: str) -> bool:
