@@ -1,0 +1,20 @@
+{"q": "how do I reset my password", "chunk": "account-access#password-reset"}
+{"q": "lost phone with authenticator app no recovery codes", "chunk": "account-access#locked-out-of-two-factor-authentication"}
+{"q": "E-SSO-401 when signing in", "chunk": "account-access#single-sign-on-sso-errors"}
+{"q": "can I get money back for downtime", "chunk": "billing-credits-refunds#service-credits"}
+{"q": "refund annual plan bought last week", "chunk": "billing-credits-refunds#refunds"}
+{"q": "charged twice for the same invoice", "chunk": "billing-credits-refunds#duplicate-charges"}
+{"q": "export all my notes to PDF", "chunk": "data-export-deletion#export"}
+{"q": "delete my account and personal data", "chunk": "data-export-deletion#account-deletion-and-privacy-requests"}
+{"q": "is the service down for everyone", "chunk": "outages-and-status#what-counts-as-an-outage"}
+{"q": "only my account has a problem, others are fine", "chunk": "outages-and-status#single-customer-faults"}
+{"q": "how much does the team plan cost per seat", "chunk": "plans-and-limits#plans"}
+{"q": "please add dark mode", "chunk": "plans-and-limits#feature-requests"}
+{"q": "when does a downgrade take effect", "chunk": "plans-and-limits#upgrades-and-downgrades"}
+{"q": "sign-ins from a country I have never visited", "chunk": "security-reports#suspected-account-compromise"}
+{"q": "found a cross-site scripting bug", "chunk": "security-reports#vulnerability-reports"}
+{"q": "send me my colleague's notes", "chunk": "security-reports#requests-for-other-people-s-data"}
+{"q": "conflicted copy after editing offline", "chunk": "sync-troubleshooting#e-sync-409-conflicting-edits"}
+{"q": "E-SYNC-503", "chunk": "sync-troubleshooting#e-sync-503-sync-service-unavailable"}
+{"q": "notes disappeared after syncing and are not in trash", "chunk": "sync-troubleshooting#notes-missing-after-sync"}
+{"q": "storage limit on the free plan", "chunk": "plans-and-limits#plans"}

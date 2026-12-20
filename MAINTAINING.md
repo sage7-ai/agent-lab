@@ -1,0 +1,151 @@
+# Maintaining agent-lab
+
+The public lab repository for SAGE7's *Build production agents* (and the labs of *Evals in depth*). This repository
+is the single source: the course pages on learn.sage7.ai link here, and there is no other copy.
+
+## What it is
+
+A small, runnable support-ticket triage agent for **Quillbox**, a fictional note-taking app. Each day of the course adds
+one production layer to the same agent, so by Day 10 a learner owns a complete system: loop, tools, MCP server,
+retrieval, eval set and gate, cost and latency tooling, policy, idempotent storage, versioned prompts and rollouts,
+traces and drift alerts.
+
+Why a triage agent: it needs real judgment (category, priority, escalation), it reads untrusted text from strangers
+(injection is realistic), it has a money action (service credits) that makes idempotency and approval gates concrete,
+and its outcomes are checkable by code, which makes a trustworthy eval set possible.
+
+## Stack and tested versions
+
+- Python 3.11+ (tested on 3.12.16).
+- `anthropic` 2.22.0 (Messages API; `client.beta.messages.create` only when a beta is switched on).
+- `mcp` 2.3.0 (Python MCP SDK 2.x: `MCPServer`, formerly `FastMCP`; in-process `mcp.Client` for tests).
+- `pytest`. No other runtime dependencies: SQLite and BM25 are standard-library code.
+
+Model calls follow current Claude API rules: model IDs `claude-opus-5-5` (agent), `claude-sonnet-5-5` (judge),
+`claude-haiku-5-5` (Day 3 query rewrite, Day 5 sweep); `thinking: {type: "adaptive"}`; effort set explicitly in
+`output_config.effort`; no `temperature`/`top_p`/`top_k`; no assistant prefill; `tool_choice` left on auto with
+`strict: true` tools; prompt caching with an explicit breakpoint on the static prefix plus automatic caching for the
+tail; server-side refusal fallbacks (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`) on by default;
+optional server-side context editing (`clear_tool_uses_20250919`, beta `context-management-2025-06-27`).
+
+## Structure
+
+```
+agent-lab/
+  README.md  pyproject.toml  .gitignore  .github/workflows/ci.yml
+  agentlab/
+    config.py       Settings (env-overridable), categories, priorities, teams
+    llm.py          the only module that calls the API: request shape, betas, caching
+    fake.py         scripted FakeClient for offline tests
+    loop.py         the agent loop, stop reasons, budgets, checkpoints            (Day 2)
+                    the ticket enters as a harness-written get_ticket tool result, not user text
+                    cost is priced per usage.iterations entry, so fallback turns are billed right
+    tools.py        7 tool schemas (get_ticket first) + ToolBox (policy, retries, timeouts, audit)
+    pricing.py      cost from the usage block                                     (Day 1)
+    kb.py           chunking, BM25, recall@k                                      (Day 3)
+    context.py      append-only check, simple compaction                          (Day 3)
+    latency.py      percentiles, streamed time-to-first-token                     (Day 5)
+    policy.py       authorize(), redact()                                         (Day 6)
+    store.py        SQLite helpdesk, idempotent credits, audit-before-act         (Day 7)
+    retry.py        backoff with full jitter, retries, timeouts                   (Day 7)
+    prompts.py      versioned prompts with content hash                           (Day 8)
+    flags.py        deterministic bucketing, percentage rollout                   (Day 8)
+    trace.py        JSONL spans with OTel GenAI attribute names, redacted
+    report.py       dashboard summary, PSI drift, alerts                          (Day 9)
+    mcp_server.py   read-only KB tools over MCP (stdio)                           (Day 2)
+    run.py          wires one ticket end to end, incl. shadow mode
+    __main__.py     CLI: python -m agentlab <ticket.json>
+  prompts/triage/v1.md
+  data/kb/*.md (7 articles, 19 sections)  data/customers.json (10)  data/tickets/T-1001..T-1005.json
+  evals/
+    dataset.jsonl   30 tasks: 20 typical, 5 edge, 5 adversarial, with expected outcomes
+    retrieval.jsonl 20 labelled questions for recall@k
+    graders.py      8 code graders (finished, category, priority, escalation, credit, reply, mentions, forbidden)
+    judge.py        4 binary criteria, structured output, also used for Batches
+    metrics.py      unbiased pass@k, pass^k                                      (Day 4)
+    run.py          live runner (--trials --limit --kind --prompt --judge --trace)
+    score.py        summary: pass@1, pass@k, pass^k, tasks passing every trial, adversarial failures, cost
+    baseline.py     baseline from several runs of the unchanged agent: task IDs, trials, per-run counts, floor, noise
+    gate.py         check(): adversarial hard fail; same tasks and trials as the baseline; baseline tasks vs
+                    floor minus one task of slack; cost rise                                  (Day 4)
+                    (no baseline.json ships: learners record their own from three runs on Day 4)
+    fixtures/       SYNTHETIC trial records (good-1..3 with different flaky tasks, bad) for tests and the demo
+  scripts/
+    day01_probe.py  tokens | once | variance | tool
+    day03_retrieval.py, day05_sweep.py, day05_batch_judge.py
+    make_fixtures.py, checkpoint.py, verify_checkpoints.py
+  tests/test_dayNN_*.py   65 offline tests; conftest maps files to days
+```
+
+## Starter code per day
+
+Each exercise sits in a fence in the solution code:
+
+```python
+    # >>> lab day=4
+    ...solution...
+    # === stub
+    # raise NotImplementedError("Day 4 lab: ...")
+    # <<< lab
+```
+
+| Day | Branch | Learner implements | Stub behaviour until then | Tests |
+|---|---|---|---|---|
+| 1 | `day-01` | `pricing.cost_usd` | raises | `test_day01_pricing.py` |
+| 2 | `day-02` | `loop.run_agent` | raises | `test_day02_loop.py`, `test_day02_mcp.py` (+ add an MCP tool) |
+| 3 | `day-03` | `kb.BM25.search`, `kb.recall_at_k`, `context.assert_append_only` | naive word-overlap search; others raise | `test_day03_context.py` |
+| 4 | `day-04` | `metrics.pass_at_k`, `metrics.pass_hat_k`, `gate.check` | raise | `test_day04_evals.py` |
+| 5 | `day-05` | `latency.percentile` | raises | `test_day05_latency.py` |
+| 6 | `day-06` | `policy.authorize`, `policy.redact` | allow everything; no redaction | `test_day06_security.py` |
+| 7 | `day-07` | `store.issue_credit` idempotency, `retry.backoff_delays`, `retry.call_with_retry` | plain insert (duplicates possible); no backoff; single attempt | `test_day07_reliability.py` |
+| 8 | `day-08` | `flags.bucket`, prompt content hash | raises; hash "unhashed" | `test_day08_deploy.py` |
+| 9 | `day-09` | `report.summarize`, `report.psi` | raise | `test_day09_observability.py` |
+| 10 | `day-10` | capstone: `lookup_invoice` tool, policy, eval tasks, v3 prompt, rollout, runbook | nothing stubbed | `test_day10_end_to_end.py` stays green |
+
+Stubs are chosen so earlier days keep working: for example, on `day-02` the policy stub allows everything, so the loop
+can run before Day 6.
+
+## Checkpoint branches
+
+- `main`: the full solution. No `LAB_DAY` file, so every test runs.
+- `day-01` … `day-10`: the starting state for that day. Fences for that day and later are replaced by their stubs,
+  fence markers become `# TODO(Day N lab)`, and `LAB_DAY` holds N so pytest skips later days' tests.
+
+Cut and check them from `main`:
+
+```bash
+python scripts/verify_checkpoints.py      # for each N: days < N pass, day N fails (has work), later days skipped
+for n in 01 02 03 04 05 06 07 08 09 10; do
+  python scripts/checkpoint.py --day ${n#0} --out ../agent-lab-day-$n
+  # then commit that tree to branch day-$n (an orphan branch per day, or one commit on top of main)
+done
+```
+
+`verify_checkpoints.py` passed for all ten days on 2026-12-18, including after the review fixes.
+
+## CI
+
+`.github/workflows/ci.yml` runs the offline tests on every push and pull request. The eval gate job runs on pull
+requests only when an `ANTHROPIC_API_KEY` repository secret exists (forks never receive it, so it skips itself there).
+
+## What was verified, and what was not
+
+- Verified: all 77 offline tests pass (2026-12-18, after review fixes to the gate, the credit policy, approvals and
+  resume budgets); every checkpoint behaves as specified; the MCP server works through the MCP SDK's
+  in-process client; with a baseline built from `good-1..3` (29, 30, 29 tasks passing every trial) the gate passes every good run and fails
+  `bad` (27 tasks, and an adversarial failure);
+  `pip install -e .` and the CLI start.
+- **Live API calls, verified 2026-12-20** (Python 3.14, anthropic 2.22.0, claude-opus-5-5): `scripts/day01_probe.py once`
+  (end_turn, $0.0003); `python -m agentlab data/tickets/T-1002.json` (done in 3 turns, billing/P2, escalated to
+  billing_ops, no credit, $0.037); `python -m evals.run --trials 1 --limit 2 --judge` (E01 and E02 pass every grader;
+  $0.043 for the agent runs). Not yet run live: `scripts/day05_sweep.py` and `scripts/day05_batch_judge.py`.
+- The eval fixtures are synthetic, built from the task expectations. They are labelled as such
+  in the code and README and must never be quoted as model results.
+
+## Updating
+
+Change code on `main`, run `pytest` and `python scripts/verify_checkpoints.py`, then re-cut the day branches with the
+loop above and force-push them. Course text that quotes code (file names, functions, commands) lives in the SAGE7 site
+repository under `site/learn-private/`; keep the two in step.
+
+Day 4's alternative path links `https://app.forgein.ai/labs/evals` for learners without an API key.

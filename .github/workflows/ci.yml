@@ -1,0 +1,43 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+
+  # The eval gate needs an API key and a committed evals/baseline.json recorded from three runs of the current agent
+  # (Day 4 lab). Add ANTHROPIC_API_KEY as a repository secret to turn it on.
+  # Pull requests from forks never receive secrets, so the job skips itself there.
+  eval-gate:
+    needs: tests
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - name: Run the eval set and gate
+        if: env.ANTHROPIC_API_KEY != ''
+        run: |
+          python -m evals.run --trials 3 --out runs/eval.jsonl
+          python -m evals.score runs/eval.jsonl > runs/summary.json
+          python -m evals.gate runs/summary.json --baseline evals/baseline.json
+      - uses: actions/upload-artifact@v4
+        if: always() && env.ANTHROPIC_API_KEY != ''
+        with:
+          name: eval-results
+          path: runs/

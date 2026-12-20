@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-lab"
+version = "0.1.0"
+description = "A small support-ticket triage agent, built up over SAGE7's ten-day course 'Build production agents'."
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=2.22,<3",   # tested with 2.22.0
+]
+
+[project.optional-dependencies]
+mcp = ["mcp>=2.3,<3"]   # tested with 2.3.0; MCPServer API (FastMCP in 1.x)
+dev = ["pytest>=8", "mcp>=2.3,<3"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools]
+packages = ["agentlab", "evals"]
