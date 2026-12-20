@@ -1,0 +1,92 @@
+[
+  {
+    "email": "ana@northpeak.example",
+    "name": "Ana Ruiz",
+    "plan": "pro",
+    "billing": "monthly",
+    "last_charge_days_ago": 12,
+    "seats": 1,
+    "sso": false
+  },
+  {
+    "email": "ben@lumen-labs.example",
+    "name": "Ben Okafor",
+    "plan": "team",
+    "billing": "monthly",
+    "last_charge_days_ago": 3,
+    "seats": 40,
+    "sso": false
+  },
+  {
+    "email": "chloe@free-mail.example",
+    "name": "Chloe Martin",
+    "plan": "free",
+    "billing": null,
+    "last_charge_days_ago": null,
+    "seats": 1,
+    "sso": false
+  },
+  {
+    "email": "dev@orbitworks.example",
+    "name": "Dev Patel",
+    "plan": "team",
+    "billing": "annual",
+    "last_charge_days_ago": 200,
+    "seats": 120,
+    "sso": true
+  },
+  {
+    "email": "eli@tallgrass.example",
+    "name": "Eli Novak",
+    "plan": "pro",
+    "billing": "annual",
+    "last_charge_days_ago": 10,
+    "seats": 1,
+    "sso": false
+  },
+  {
+    "email": "fatima@harborline.example",
+    "name": "Fatima Haddad",
+    "plan": "team",
+    "billing": "monthly",
+    "last_charge_days_ago": 6,
+    "seats": 15,
+    "sso": false
+  },
+  {
+    "email": "gus@free-mail.example",
+    "name": "Gus Lindqvist",
+    "plan": "free",
+    "billing": null,
+    "last_charge_days_ago": null,
+    "seats": 1,
+    "sso": false
+  },
+  {
+    "email": "hana@kestrel.example",
+    "name": "Hana Sato",
+    "plan": "pro",
+    "billing": "annual",
+    "last_charge_days_ago": 40,
+    "seats": 1,
+    "sso": false
+  },
+  {
+    "email": "ivan@meridian.example",
+    "name": "Ivan Petrov",
+    "plan": "team",
+    "billing": "monthly",
+    "last_charge_days_ago": 20,
+    "seats": 25,
+    "sso": false
+  },
+  {
+    "email": "jo@quietfox.example",
+    "name": "Jo Kim",
+    "plan": "pro",
+    "billing": "monthly",
+    "last_charge_days_ago": 2,
+    "seats": 1,
+    "sso": false
+  }
+]

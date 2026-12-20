@@ -1,0 +1,58 @@
+# agent-lab
+
+A small support-ticket triage agent for **Quillbox**, a fictional note-taking app. You build it up over the ten days of
+SAGE7's course *Build production agents*: the loop, tools and MCP,
+retrieval and context, evals and a CI gate, cost and latency, security, reliability, deployment and observability. The
+follow-on course *Evals in depth* uses the same agent. All SAGE7 courses: [sage7.ai/learn](https://sage7.ai/learn).
+
+The agent reads a ticket, looks up the sender, searches the knowledge base, sets a category and priority, escalates
+when policy says so, issues a service credit within limits, and drafts a reply for a person to send.
+
+## Setup
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+pytest                      # offline: a scripted fake model, no API key, no cost
+```
+
+For live runs, sign in with `ant auth login` or set `ANTHROPIC_API_KEY`. Then:
+
+```bash
+python -m agentlab data/tickets/T-1002.json          # triage one ticket
+python -m agentlab.report runs/traces.jsonl          # cost, latency and rates from the traces
+python -m evals.run --trials 3 --out runs/eval.jsonl # the eval set (costs money: it prints an estimate)
+python -m evals.score runs/eval.jsonl > runs/summary.json
+python -m evals.baseline runs/base-1.jsonl runs/base-2.jsonl runs/base-3.jsonl > evals/baseline.json  # once, from 3 runs
+python -m evals.gate runs/summary.json               # exits 1 on a regression
+```
+
+## Branches
+
+`main` is the finished agent. `day-01` to `day-10` are the starting points for each day's lab: that day's exercises
+are stubs marked `TODO(Day N lab)`, and the `LAB_DAY` file tells pytest to skip tests for later days. Start a day with
+`git switch day-04`, make `pytest` pass, then compare with `main`.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `agentlab/loop.py` | The agent loop: turns, stop reasons, budgets, checkpoints (Day 2) |
+| `agentlab/tools.py` | Tool schemas and the ToolBox that runs them behind policy, retries and audit |
+| `agentlab/llm.py` | The only module that calls the model API |
+| `agentlab/kb.py`, `context.py` | BM25 retrieval, recall@k, append-only history, compaction (Day 3) |
+| `agentlab/pricing.py`, `latency.py` | Cost per call, percentiles, time to first token (Days 1 and 5) |
+| `agentlab/policy.py` | Permissions, approval rules, redaction (Day 6) |
+| `agentlab/store.py`, `retry.py` | Idempotent writes, backoff with jitter, timeouts (Day 7) |
+| `agentlab/prompts.py`, `flags.py`, `prompts/` | Versioned prompts, percentage rollouts, shadow mode (Day 8) |
+| `agentlab/trace.py`, `report.py` | JSONL traces, dashboards, drift alerts (Day 9) |
+| `agentlab/mcp_server.py` | The knowledge base as an MCP server (Day 2) |
+| `evals/` | 30 tasks, code graders, a model judge, pass@k and pass^k, the gate (Day 4) |
+| `evals/fixtures/` | **Synthetic** trial records for offline tests. Not model output; never quote them as results |
+| `scripts/` | Day 1 probe, Day 3 retrieval measurement, Day 5 sweep and batch judge, checkpoint tools |
+
+Quillbox, its customers and its tickets are invented. Email addresses use the reserved `.example` domain.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE). Copy it, change it, use it at work.
