@@ -22,8 +22,5 @@ class Prompt:
 def load_prompt(version: str, prompts_dir: Path | None = None) -> Prompt:
     path = (prompts_dir or PROMPTS) / f"{version}.md"
     text = path.read_text()
-    # >>> lab day=8
-    return Prompt(version, text, hashlib.sha256(text.encode()).hexdigest()[:12])
-    # === stub
-    # return Prompt(version, text, "unhashed")  # Day 8 lab: record a content hash
-    # <<< lab
+    # TODO(Day 8 lab)
+    return Prompt(version, text, "unhashed")  # Day 8 lab: record a content hash

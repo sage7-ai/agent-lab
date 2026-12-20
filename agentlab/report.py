@@ -16,54 +16,14 @@ from .trace import read_spans
 
 def summarize(spans: list[dict]) -> dict:
     """Per-run cost and latency, tool error rate, escalation rate, and the category mix."""
-    # >>> lab day=9
-    runs: dict[str, dict] = defaultdict(lambda: {"cost": 0.0, "ms": 0.0, "escalated": False, "category": None})
-    tool_calls = tool_errors = 0
-    for s in spans:
-        r = runs[s["run_id"]]
-        r["ms"] += s.get("ms", 0)
-        if s["span"] == "model":
-            r["cost"] += s.get("cost_usd", 0)
-        elif s["span"] == "tool":
-            tool_calls += 1
-            if s.get("outcome") in ("error", "denied"):
-                tool_errors += 1
-            if s.get("tool") == "escalate" and s.get("outcome") == "ok":
-                r["escalated"] = True
-            if s.get("tool") == "set_triage" and s.get("outcome") == "ok":
-                r["category"] = (s.get("args") or {}).get("category")
-    costs = [r["cost"] for r in runs.values()]
-    times = [r["ms"] for r in runs.values()]
-    return {
-        "runs": len(runs),
-        "cost_per_run_p50": percentile(costs, 50) if costs else None,
-        "cost_per_run_p95": percentile(costs, 95) if costs else None,
-        "cost_total": round(sum(costs), 4),
-        "latency_per_run_p50_ms": percentile(times, 50) if times else None,
-        "latency_per_run_p95_ms": percentile(times, 95) if times else None,
-        "tool_error_rate": tool_errors / tool_calls if tool_calls else 0.0,
-        "escalation_rate": sum(r["escalated"] for r in runs.values()) / len(runs) if runs else 0.0,
-        "categories": dict(Counter(r["category"] for r in runs.values() if r["category"])),
-    }
-    # === stub
-    # raise NotImplementedError("Day 9 lab: aggregate spans into per-run cost, latency and rates")
-    # <<< lab
+    # TODO(Day 9 lab)
+    raise NotImplementedError("Day 9 lab: aggregate spans into per-run cost, latency and rates")
 
 
 def psi(expected: dict[str, int], actual: dict[str, int], eps: float = 1e-4) -> float:
     """Population stability index between two category counts. 0 means identical mixes; it grows as they diverge."""
-    # >>> lab day=9
-    keys = set(expected) | set(actual)
-    te, ta = sum(expected.values()) or 1, sum(actual.values()) or 1
-    total = 0.0
-    for k in keys:
-        e = max(expected.get(k, 0) / te, eps)
-        a = max(actual.get(k, 0) / ta, eps)
-        total += (a - e) * math.log(a / e)
-    return total
-    # === stub
-    # raise NotImplementedError("Day 9 lab: population stability index")
-    # <<< lab
+    # TODO(Day 9 lab)
+    raise NotImplementedError("Day 9 lab: population stability index")
 
 
 def alerts(current: dict, baseline: dict | None, psi_threshold: float = 0.2, max_cost_p95: float = 0.25,
