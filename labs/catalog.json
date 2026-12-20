@@ -1,5 +1,6 @@
 {
   "_about": "Lab starting points for SAGE7 Learn. Key: <course>/<day>. start: the branch the lab begins on. check: the check in labs/checks.py that `lab check` runs.",
+  "_courses": {"build-production-agents": "Build production agents", "evals-in-depth": "Evals in depth", "leading-ai-teams": "Leading an AI-assisted team"},
   "build-production-agents/1": {"start": "day-01", "check": "tests", "goal": "Implement cost_usd in agentlab/pricing.py so every usage counter is priced."},
   "build-production-agents/2": {"start": "day-02", "check": "tests", "goal": "Implement run_agent in agentlab/loop.py, and add a tool to the MCP server."},
   "build-production-agents/3": {"start": "day-03", "check": "tests", "goal": "Implement BM25.search and recall_at_k in agentlab/kb.py, and assert_append_only in agentlab/context.py."},

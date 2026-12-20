@@ -23,6 +23,7 @@ import checks  # noqa: E402  (labs/checks.py, next to this file)
 
 CATALOG = json.loads((HERE / "catalog.json").read_text())
 LABS = {k: v for k, v in CATALOG.items() if not k.startswith("_")}
+COURSES = CATALOG.get("_courses", {})
 GREEN, RED, DIM, BOLD, OFF = ("\033[32m", "\033[31m", "\033[2m", "\033[1m", "\033[0m") if sys.stdout.isatty() else ("",) * 5
 
 
@@ -63,7 +64,7 @@ def write_marker(repo: Path, lab_id: str) -> None:
 
 def label(lab_id: str) -> str:
     course, day = lab_id.rsplit("/", 1)
-    return f"{course.replace('-', ' ').capitalize()}, Day {day}"
+    return f"{COURSES.get(course) or course.replace('-', ' ').capitalize()}, Day {day}"
 
 
 def cmd_show(repo: Path) -> int:
