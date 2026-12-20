@@ -33,6 +33,18 @@ python -m evals.gate runs/summary.json               # exits 1 on a regression
 are stubs marked `TODO(Day N lab)`, and the `LAB_DAY` file tells pytest to skip tests for later days. Start a day with
 `git switch day-04`, make `pytest` pass, then compare with `main`.
 
+## Labs and `lab check`
+
+`labs/` holds each course day's lab: where it starts (`labs/catalog.json`) and an offline check of the work
+(`labs/checks.py`). In the SAGE7 lab sandbox the repository opens on the right starting point and `lab check` is on the
+path. Locally, from a checkout of `main`:
+
+```bash
+python labs/lab.py list                                     # every lab
+python labs/lab.py start build-production-agents/4          # switch to its starting point
+python /path/to/main/checkout/labs/lab.py check             # day branches don't carry labs/: run it from main
+```
+
 ## Layout
 
 | Path | What it is |
