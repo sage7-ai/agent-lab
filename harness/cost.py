@@ -37,17 +37,12 @@ class Pricing:
 
     def cost(self, model: str, usage: dict[str, Any]) -> float:
         """USD for one call. input_tokens excludes cached tokens; cache reads and writes are priced separately."""
-        # >>> lab harness=9
         if model not in self.prices:
             raise KeyError(f"no price for {model!r}: add it to the price table rather than guessing")
         p_in, p_out, p_write, p_read = self.prices[model]
         return (usage.get("input_tokens", 0) * p_in + usage.get("output_tokens", 0) * p_out
                 + usage.get("cache_creation_input_tokens", 0) * p_write
                 + usage.get("cache_read_input_tokens", 0) * p_read) / PER_MILLION
-        # === stub
-        # p_in, p_out, _, _ = self.prices[model]   # Day 9 lab: cache reads and writes are ignored, so the bill is wrong
-        # return (usage.get("input_tokens", 0) * p_in + usage.get("output_tokens", 0) * p_out) / PER_MILLION
-        # <<< lab
 
 
 @dataclass
@@ -70,12 +65,8 @@ class Meter:
 
     def hit_rate(self) -> float:
         """Share of input tokens served from cache: cache reads / all input tokens."""
-        # >>> lab harness=9
         total = self.cache_read + self.uncached_input
         return self.cache_read / total if total else 0.0
-        # === stub
-        # return 0.0   # Day 9 lab
-        # <<< lab
 
 
 @dataclass

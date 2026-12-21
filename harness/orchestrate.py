@@ -38,7 +38,6 @@ def delegate(make_harness: Callable[[], Any], subtasks: list[str], max_parallel:
     Returns one result per subtask, in the same order. A worker's final text is cut to `summary_chars`, so the lead's
     context grows by a summary, not by the worker's whole exploration. One worker failing never fails the others.
     """
-    # >>> lab harness=8
     def work(task: str) -> WorkerResult:
         try:
             r = make_harness().run(task)
@@ -51,9 +50,6 @@ def delegate(make_harness: Callable[[], Any], subtasks: list[str], max_parallel:
 
     with ThreadPoolExecutor(max_workers=max(1, max_parallel)) as pool:
         return list(pool.map(work, subtasks))
-    # === stub
-    # raise NotImplementedError("Day 8 lab: run subtasks in fresh harnesses, in parallel, and keep only summaries")
-    # <<< lab
 
 
 class FeatureList:
@@ -79,7 +75,6 @@ class FeatureList:
 
     def update(self, new_text: str) -> None:
         """Accept an agent's rewrite of the list only if it changed nothing but `passes` flags, and only false->true."""
-        # >>> lab harness=8
         old = self.items()
         try:
             new = json.loads(new_text)
@@ -93,9 +88,6 @@ class FeatureList:
             if a["passes"] and not b["passes"]:
                 raise ValueError(f"{a['id']}: a passing feature cannot be marked failing here; open an issue instead")
         self.path.write_text(json.dumps(new, indent=2) + "\n")
-        # === stub
-        # self.path.write_text(new_text)   # Day 8 lab: an agent can delete the hard features and declare victory
-        # <<< lab
 
 
 def progress_note(path: str | Path, session: int, feature: str, outcome: str) -> None:
