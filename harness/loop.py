@@ -119,7 +119,6 @@ class Harness:
             return self._loop(messages, first_turn)
 
     def _loop(self, messages: list[Message], first_turn: int) -> Result:
-        # >>> lab harness=1
         for turn in range(first_turn, self.max_turns + 1):
             resp = self.call_model(messages)
             # The assistant turn goes back exactly as received: thinking blocks and tool calls included.
@@ -142,6 +141,3 @@ class Harness:
             if self.over_budget():
                 return self.finish("budget_exceeded", messages, turn)
         return self.finish("max_turns", messages, self.max_turns)
-        # === stub
-        # raise NotImplementedError("Day 1 lab: write the loop. See the course page, or run: lab")
-        # <<< lab

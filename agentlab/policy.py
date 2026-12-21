@@ -37,7 +37,6 @@ class Decision:
 
 
 def authorize(name: str, args: dict, ctx: RunContext) -> Decision:
-    # >>> lab day=6
     tier = TIERS.get(name)
     if tier is None:
         return Decision("deny", f"unknown tool {name!r}")
@@ -59,9 +58,6 @@ def authorize(name: str, args: dict, ctx: RunContext) -> Decision:
         if amount > ctx.auto_credit_limit_usd:
             return Decision("approve", f"credit above ${ctx.auto_credit_limit_usd:.0f} needs a billing lead")
     return Decision("allow", tier)
-    # === stub
-    # return Decision("allow", "Day 6 lab: no policy yet, everything is allowed")
-    # <<< lab
 
 
 _SECRETS = [
@@ -73,10 +69,6 @@ _SECRETS = [
 
 def redact(text: str) -> str:
     """Mask secrets before text is written to traces or logs."""
-    # >>> lab day=6
     for pattern, repl in _SECRETS:
         text = pattern.sub(repl, text)
     return text
-    # === stub
-    # return text  # Day 6 lab: mask API keys, card numbers and passwords
-    # <<< lab
