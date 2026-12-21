@@ -41,9 +41,12 @@ def test_the_strict_api_check_matches_the_api_rules():
     both = {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t1", "content": "a"},
                                         {"type": "tool_result", "tool_use_id": "t2", "content": "b"}]}
     moments.check_request([{"role": "user", "content": "go"}, use, both])
-    with pytest.raises(moments.ApiError):   # results split across messages
+    # results split across consecutive user messages: the API combines the turns, so this is accepted
+    moments.check_request([{"role": "user", "content": "go"}, use, {"role": "user", "content": both["content"][:1]},
+                           {"role": "user", "content": both["content"][1:]}])
+    with pytest.raises(moments.ApiError):   # a call with no result before the conversation moves on
         moments.check_request([{"role": "user", "content": "go"}, use, {"role": "user", "content": both["content"][:1]},
-                               {"role": "user", "content": both["content"][1:]}])
+                               {"role": "assistant", "content": [{"type": "text", "text": "ok"}]}, {"role": "user", "content": "next"}])
     with pytest.raises(moments.ApiError):   # a result whose call was dropped
         moments.check_request([both])
     paused = {"role": "assistant", "content": [{"type": "text", "text": "..."}]}
