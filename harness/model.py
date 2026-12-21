@@ -145,5 +145,5 @@ class ClaudeModel:
             "usage": {"input_tokens": u.input_tokens, "output_tokens": u.output_tokens,
                       "cache_read_input_tokens": getattr(u, "cache_read_input_tokens", 0) or 0,
                       "cache_creation_input_tokens": getattr(u, "cache_creation_input_tokens", 0) or 0},
-            "model": r.model,
+            "model": params["model"],   # the id we asked for, which is what the price table is keyed on
         }
