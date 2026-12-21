@@ -1,4 +1,6 @@
 """Agent harnesses, Day 5: the execution environment. The harness's half of isolation."""
+import time
+
 import pytest
 
 from harness.sandbox import Workspace
@@ -30,6 +32,12 @@ def test_commands_never_see_secrets(tmp_path, monkeypatch):
 def test_a_hung_command_times_out(tmp_path):
     out = Workspace(tmp_path, timeout_s=0.5).run("sleep 5")
     assert out["timed_out"] is True and out["exit_code"] is None
+
+
+def test_a_timeout_kills_what_the_command_started(tmp_path):
+    t0 = time.monotonic()
+    out = Workspace(tmp_path, timeout_s=0.5).run("sleep 30 & sleep 30; echo never")
+    assert out["timed_out"] is True and time.monotonic() - t0 < 5, "a child kept the pipes open"
 
 
 def test_huge_output_is_capped_keeping_both_ends(tmp_path):
