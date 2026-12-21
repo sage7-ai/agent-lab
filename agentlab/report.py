@@ -16,7 +16,6 @@ from .trace import read_spans
 
 def summarize(spans: list[dict]) -> dict:
     """Per-run cost and latency, tool error rate, escalation rate, and the category mix."""
-    # >>> lab day=9
     runs: dict[str, dict] = defaultdict(lambda: {"cost": 0.0, "ms": 0.0, "escalated": False, "category": None})
     tool_calls = tool_errors = 0
     for s in spans:
@@ -45,14 +44,10 @@ def summarize(spans: list[dict]) -> dict:
         "escalation_rate": sum(r["escalated"] for r in runs.values()) / len(runs) if runs else 0.0,
         "categories": dict(Counter(r["category"] for r in runs.values() if r["category"])),
     }
-    # === stub
-    # raise NotImplementedError("Day 9 lab: aggregate spans into per-run cost, latency and rates")
-    # <<< lab
 
 
 def psi(expected: dict[str, int], actual: dict[str, int], eps: float = 1e-4) -> float:
     """Population stability index between two category counts. 0 means identical mixes; it grows as they diverge."""
-    # >>> lab day=9
     keys = set(expected) | set(actual)
     te, ta = sum(expected.values()) or 1, sum(actual.values()) or 1
     total = 0.0
@@ -61,9 +56,6 @@ def psi(expected: dict[str, int], actual: dict[str, int], eps: float = 1e-4) -> 
         a = max(actual.get(k, 0) / ta, eps)
         total += (a - e) * math.log(a / e)
     return total
-    # === stub
-    # raise NotImplementedError("Day 9 lab: population stability index")
-    # <<< lab
 
 
 def alerts(current: dict, baseline: dict | None, psi_threshold: float = 0.2, max_cost_p95: float = 0.25,

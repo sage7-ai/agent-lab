@@ -52,34 +52,8 @@ class Context:
 
     def fit(self, messages: list[Message]) -> list[Message]:
         """The view of `messages` to send on this call. Never mutates `messages`."""
-        # >>> lab harness=3
-        self.cleared, self.compacted = 0, False
-        if tokens(messages) <= self.budget:
-            return messages
-        view = json.loads(json.dumps(messages))   # a deep copy: the session's record stays intact
-        names = {b["id"]: b["name"] for m in view if m["role"] == "assistant" and isinstance(m["content"], list)
-                 for b in m["content"] if b.get("type") == "tool_use"}
-        results = [b for m in view if m["role"] == "user" and isinstance(m["content"], list)
-                   for b in m["content"] if b.get("type") == "tool_result"]
-        for b in results[: max(0, len(results) - self.keep_results)]:
-            b["content"] = CLEARED.format(tool=names.get(b["tool_use_id"], "a tool"))
-            self.cleared += 1
-        if tokens(view) <= self.budget:
-            return view
-        # Still too big: compact the middle. Cut only where a user message starts with plain text or the task, so a
-        # tool_use is never separated from its tool_result.
-        cut = max(1, len(view) - self.keep_recent)
-        while cut < len(view) and not _safe_start(view[cut]):
-            cut += 1
-        if cut >= len(view) - 1 or cut <= 1:
-            return view
-        summary = {"role": "user", "content": self.summarize(view[1:cut])}
-        ack = {"role": "assistant", "content": [{"type": "text", "text": "Understood. Continuing from the summary."}]}
-        self.compacted = True
-        return [view[0], ack, summary, *_after_summary(view[cut:])]
-        # === stub
-        # return messages   # Day 3 lab: everything, every call, until the context window overflows
-        # <<< lab
+        # TODO(Day 3 lab)
+        return messages   # Day 3 lab: everything, every call, until the context window overflows
 
 
 def _safe_start(m: Message) -> bool:

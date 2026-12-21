@@ -119,29 +119,5 @@ class Harness:
             return self._loop(messages, first_turn)
 
     def _loop(self, messages: list[Message], first_turn: int) -> Result:
-        # >>> lab harness=1
-        for turn in range(first_turn, self.max_turns + 1):
-            resp = self.call_model(messages)
-            # The assistant turn goes back exactly as received: thinking blocks and tool calls included.
-            messages.append({"role": "assistant", "content": resp["content"]})
-            self.emit("assistant", {"content": resp["content"], "turn": turn})
-            stop = resp["stop_reason"]
-            if stop == "refusal":
-                return self.finish("refused", messages, turn)
-            if stop == "max_tokens":
-                # A truncated turn may hold a half-written tool call. Never run it.
-                return self.finish("truncated", messages, turn)
-            if stop == "pause_turn":
-                continue   # a server-side tool paused a long turn: send the conversation back as it is
-            calls = [b for b in resp["content"] if b.get("type") == "tool_use"]
-            if not calls:
-                return self.finish("done", messages, turn)
-            results = [self.execute(c) for c in calls]
-            messages.append({"role": "user", "content": results})   # every result, in one message
-            self.emit("tool_results", {"content": results, "turn": turn})
-            if self.over_budget():
-                return self.finish("budget_exceeded", messages, turn)
-        return self.finish("max_turns", messages, self.max_turns)
-        # === stub
-        # raise NotImplementedError("Day 1 lab: write the loop. See the course page, or run: lab")
-        # <<< lab
+        # TODO(Day 1 lab)
+        raise NotImplementedError("Day 1 lab: write the loop. See the course page, or run: lab")

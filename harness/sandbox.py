@@ -33,47 +33,19 @@ class Workspace:
 
     def resolve(self, rel: str) -> Path:
         """A path inside the workspace, or ValueError. Symlinks are resolved first, so a link pointing out fails."""
-        # >>> lab harness=5
-        p = (self.root / rel).resolve()
-        if p != self.root and self.root not in p.parents:
-            raise ValueError(f"{rel!r} is outside the workspace")
-        return p
-        # === stub
-        # return self.root / rel   # Day 5 lab: '../../' and symlinks walk out of the workspace
-        # <<< lab
+        # TODO(Day 5 lab)
+        return self.root / rel   # Day 5 lab: '../../' and symlinks walk out of the workspace
 
     def env(self) -> dict[str, str]:
         """The environment commands see: only allow-listed names, and never anything that looks like a secret."""
-        # >>> lab harness=5
-        env = {k: v for k, v in os.environ.items()
-               if k in self.env_allow and not any(h in k.upper() for h in SECRET_HINTS)}
-        env["PYTHONDONTWRITEBYTECODE"] = "1"   # an agent edits and reruns within a second: stale .pyc files lie
-        return env
-        # === stub
-        # return dict(os.environ)   # Day 5 lab: every key and token in your shell is visible to the agent
-        # <<< lab
+        # TODO(Day 5 lab)
+        return dict(os.environ)   # Day 5 lab: every key and token in your shell is visible to the agent
 
     def run(self, command: str) -> dict[str, Any]:
         """Run a shell command in the workspace. Never raises for the command's own failure."""
-        # >>> lab harness=5
-        # A new session makes the command the leader of its own process group, so a timeout can kill everything it
-        # started. Killing only the shell would leave a hung child holding the output pipes open, and we'd wait forever.
-        proc = subprocess.Popen(command, shell=True, cwd=self.root, env=self.env(), stdout=subprocess.PIPE,
-                                stderr=subprocess.PIPE, text=True, errors="replace", start_new_session=True)
-        try:
-            out, err = proc.communicate(timeout=self.timeout_s)
-            code, timed_out = proc.returncode, False
-        except subprocess.TimeoutExpired:
-            os.killpg(proc.pid, signal.SIGKILL)
-            out, err = proc.communicate()
-            code, timed_out = None, True
-        out, t1 = self._cap(out or "")
-        err, t2 = self._cap(err or "")
-        return {"exit_code": code, "stdout": out, "stderr": err, "timed_out": timed_out, "truncated": t1 or t2}
-        # === stub
-        # p = subprocess.run(command, shell=True, cwd=self.root, capture_output=True, text=True)
-        # return {"exit_code": p.returncode, "stdout": p.stdout, "stderr": p.stderr, "timed_out": False, "truncated": False}
-        # <<< lab
+        # TODO(Day 5 lab)
+        p = subprocess.run(command, shell=True, cwd=self.root, capture_output=True, text=True)
+        return {"exit_code": p.returncode, "stdout": p.stdout, "stderr": p.stderr, "timed_out": False, "truncated": False}
 
     def _cap(self, s: str) -> tuple[str, bool]:
         if len(s) <= self.max_output:

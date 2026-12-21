@@ -55,39 +55,13 @@ class Policy:
 
     def decide(self, tool: str, args: dict[str, Any]) -> tuple[str, str]:
         """The effect of the rules alone, and why. Deny beats ask beats allow; no match gives the default."""
-        # >>> lab harness=6
-        arg = _primary(args)
-        matched = [(effect, tpat, apat) for effect, tpat, apat in self.rules
-                   if fnmatch.fnmatchcase(tool, tpat) and fnmatch.fnmatchcase(arg, apat)]
-        for effect in ("deny", "ask", "allow"):
-            for e, tpat, apat in matched:
-                if e == effect:
-                    return effect, f"rule {effect} {tpat}({apat})"
-        return self.default, f"no rule matched; default is {self.default}"
-        # === stub
-        # return "allow", "Day 6 lab: no policy yet, everything runs"
-        # <<< lab
+        # TODO(Day 6 lab)
+        return "allow", "Day 6 lab: no policy yet, everything runs"
 
     def check(self, tool: str, args: dict[str, Any]) -> Verdict:
         """The full decision for one call: hooks, rules, the trifecta, then a person if needed. Audited first."""
-        # >>> lab harness=6
-        for hook in self.hooks:
-            why = hook(tool, args)
-            if why:
-                return self._record(tool, args, Verdict(False, "deny", f"blocked by a hook: {why}"))
-        effect, reason = self.decide(tool, args)
-        if effect == "allow" and self.tainted and tool in self.external_tools:
-            effect, reason = "ask", ("this session has read untrusted content and this tool sends data out "
-                                     "(lethal trifecta): a person must approve")
-        if effect == "deny":
-            return self._record(tool, args, Verdict(False, "deny", f"denied by policy ({reason})"))
-        if effect == "ask":
-            ok = bool(self.approve and self.approve(tool, args, reason))
-            return self._record(tool, args, Verdict(ok, "ask", f"{'approved' if ok else 'not approved'} ({reason})"))
-        return self._record(tool, args, Verdict(True, "allow", reason))
-        # === stub
-        # return Verdict(True, "allow", "Day 6 lab: no policy yet, everything runs")
-        # <<< lab
+        # TODO(Day 6 lab)
+        return Verdict(True, "allow", "Day 6 lab: no policy yet, everything runs")
 
     def observe(self, tool: str, result: dict[str, Any]) -> None:
         """Called after a tool ran. A result from an untrusted source taints the rest of the session."""

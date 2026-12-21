@@ -38,22 +38,8 @@ def delegate(make_harness: Callable[[], Any], subtasks: list[str], max_parallel:
     Returns one result per subtask, in the same order. A worker's final text is cut to `summary_chars`, so the lead's
     context grows by a summary, not by the worker's whole exploration. One worker failing never fails the others.
     """
-    # >>> lab harness=8
-    def work(task: str) -> WorkerResult:
-        try:
-            r = make_harness().run(task)
-            s = r.final_text.strip()
-            if len(s) > summary_chars:
-                s = s[:summary_chars] + " [summary cut]"
-            return WorkerResult(task, r.status, s, r.cost_usd)
-        except Exception as e:
-            return WorkerResult(task, "error", "", 0.0, f"{type(e).__name__}: {e}")
-
-    with ThreadPoolExecutor(max_workers=max(1, max_parallel)) as pool:
-        return list(pool.map(work, subtasks))
-    # === stub
-    # raise NotImplementedError("Day 8 lab: run subtasks in fresh harnesses, in parallel, and keep only summaries")
-    # <<< lab
+    # TODO(Day 8 lab)
+    raise NotImplementedError("Day 8 lab: run subtasks in fresh harnesses, in parallel, and keep only summaries")
 
 
 class FeatureList:
@@ -79,23 +65,8 @@ class FeatureList:
 
     def update(self, new_text: str) -> None:
         """Accept an agent's rewrite of the list only if it changed nothing but `passes` flags, and only false->true."""
-        # >>> lab harness=8
-        old = self.items()
-        try:
-            new = json.loads(new_text)
-        except json.JSONDecodeError as e:
-            raise ValueError(f"the feature list is not valid JSON: {e}") from None
-        if [(f["id"], f["description"]) for f in new] != [(f["id"], f["description"]) for f in old]:
-            raise ValueError("only the passes flags may change: features cannot be added, removed, reordered or reworded")
-        for a, b in zip(old, new):
-            if set(b) != {"id", "description", "passes"}:
-                raise ValueError(f"{b['id']}: unexpected fields")
-            if a["passes"] and not b["passes"]:
-                raise ValueError(f"{a['id']}: a passing feature cannot be marked failing here; open an issue instead")
-        self.path.write_text(json.dumps(new, indent=2) + "\n")
-        # === stub
-        # self.path.write_text(new_text)   # Day 8 lab: an agent can delete the hard features and declare victory
-        # <<< lab
+        # TODO(Day 8 lab)
+        self.path.write_text(new_text)   # Day 8 lab: an agent can delete the hard features and declare victory
 
 
 def progress_note(path: str | Path, session: int, feature: str, outcome: str) -> None:
