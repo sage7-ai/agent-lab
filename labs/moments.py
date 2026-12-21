@@ -61,8 +61,21 @@ def check_request(messages: list[dict], window_tokens: int | None = None) -> Non
     """Reject a request the way the Messages API does. Raises ApiError with the API's own wording, roughly."""
     if not messages or messages[0]["role"] != "user":
         raise ApiError("400 invalid_request_error: the first message must use the user role")
+    if window_tokens is not None:
+        n = sum(max(1, (len(json.dumps(m, sort_keys=True, separators=(',', ':'))) + 3) // 4) for m in messages)
+        if n > window_tokens:
+            raise ApiError(f"400 invalid_request_error: prompt is too long: {n:,} tokens > {window_tokens:,} maximum")
+    # The API combines consecutive turns with the same role into one turn (that is also how pause_turn resumes), so
+    # validate the combined conversation, as the API does. Results sent one per message are therefore accepted.
+    merged: list[dict] = []
+    for m in messages:
+        blocks = m["content"] if isinstance(m["content"], list) else [{"type": "text", "text": m["content"]}]
+        if merged and merged[-1]["role"] == m["role"]:
+            merged[-1]["content"] = merged[-1]["content"] + list(blocks)
+        else:
+            merged.append({"role": m["role"], "content": list(blocks)})
+    messages = merged
     for i, m in enumerate(messages):
-        # Consecutive turns with the same role are allowed: the API combines them (that is how pause_turn resumes).
         if m["role"] != "assistant" or not isinstance(m["content"], list):
             continue
         ids = [b["id"] for b in m["content"] if b.get("type") == "tool_use"]
@@ -83,19 +96,13 @@ def check_request(messages: list[dict], window_tokens: int | None = None) -> Non
         results = [b.get("tool_use_id") for b in m["content"] if b.get("type") == "tool_result"]
         if not results:
             continue
-        j, asked = i - 1, set()
-        while j >= 0 and messages[j]["role"] == "assistant":
-            if isinstance(messages[j]["content"], list):
-                asked |= {b["id"] for b in messages[j]["content"] if b.get("type") == "tool_use"}
-            j -= 1
+        prev = messages[i - 1] if i else {"role": "none", "content": []}
+        asked = {b["id"] for b in prev["content"] if b.get("type") == "tool_use"} if prev["role"] == "assistant" else set()
         orphans = [x for x in results if x not in asked]
         if orphans:
             raise ApiError(f"400 invalid_request_error: unexpected tool_use_id found in tool_result blocks: {orphans[0]}. "
                            "Each tool_result block must have a corresponding tool_use block in the previous message")
-    if window_tokens is not None:
-        n = sum(max(1, (len(json.dumps(m, sort_keys=True, separators=(',', ':'))) + 3) // 4) for m in messages)
-        if n > window_tokens:
-            raise ApiError(f"400 invalid_request_error: prompt is too long: {n:,} tokens > {window_tokens:,} maximum")
+
 
 
 @contextlib.contextmanager
@@ -331,10 +338,17 @@ def live_harness1(model: str) -> dict:
     if why:
         return {"skipped": why}
     budget = Budget(LIVE_BUDGET_USD)
-    system = ("You manage files with the tools. When you need several files, read them all in the same turn with "
-              "parallel tool calls. Finish with a one-line answer.")
+    system = ("You manage files with the tools. Efficiency rule: when a task needs several files, request every read "
+              "in ONE response, as parallel tool calls, before you see any result. Never read files one at a time. "
+              "Finish with a one-line answer.")
     tasks = [t for t in FS_TASKS if t["id"] in ("compare", "merge", "logs")]
-    rows = {}
+    rows, parallel = {}, [0]
+
+    class Counting(LiveModel):
+        def __call__(self, **kw):
+            r = super().__call__(**kw)
+            parallel[0] += sum(1 for b in r["content"] if b.get("type") == "tool_use") > 1
+            return r
     for key, patch in (("before", variants.VARIANTS["agent-harnesses/1"][0]), ("yours", None)):
         ok_n, notes = 0, []
         with patched(Harness, "_loop", patch):
@@ -342,8 +356,12 @@ def live_harness1(model: str) -> dict:
                 fs = dict(FS0)
 
                 def run():
-                    res = Harness(LiveModel(model, budget), fs_registry(fs), system=system, max_turns=6).run(task["task"])
-                    good = res.status == "done" and all(fs.get(p) == v for p, v in task["after"].items())
+                    res = Harness(Counting(model, budget), fs_registry(fs), system=system, max_turns=6).run(task["task"])
+                    # A real model words things its own way: a file must exist and hold every expected line.
+                    good = res.status == "done" and all(
+                        (v is None and p not in fs) or (v is not None and any(
+                            q.endswith(p.rsplit("/", 1)[-1]) and all(x in fs[q] for x in v.split("\n")) for q in fs))
+                        for p, v in task["after"].items())
                     return good, f"status {res.status}"
                 try:
                     ok, note = attempt(run)
@@ -353,6 +371,7 @@ def live_harness1(model: str) -> dict:
                 if not ok:
                     notes.append(f"{task['id']}: {note}")
         rows[key] = {"passed": ok_n, "of": len(tasks), "notes": notes[:3]}
+    rows["parallel_turns"] = parallel[0]
     return {"model": model, **rows, "calls": budget.calls, "input_tokens": budget.input_tokens,
             "output_tokens": budget.output_tokens, "cost_usd": round(budget.spent, 5)}
 
@@ -504,7 +523,8 @@ def moment_harness3(live: bool, model: str) -> dict:
                           "its result, and never edits the session's record.",
                     lesson="Context editing is surgery on a request the API validates: drop the task and the model "
                            "forgets its job, split a tool call from its result and the API refuses. Go further: clear in "
-                           "steps (a high and a low mark) and watch the cache hit rate climb.")
+                           "steps (a high and a low mark) and watch the cache hit rate climb.",
+                    gate="finished")
 
 
 # =================================================================================================================
@@ -758,10 +778,8 @@ def card_for(lab: str, title: str, metric: str, res: dict, key: str, *, pct: boo
     course, day = lab.rsplit("/", 1)
 
     def val(v, k=key):
-        if v.get("not_written"):
+        if v.get("not_written") or (gate and k != gate and not v.get(gate)):
             return None
-        if gate and not v.get(gate):
-            return None if k == key else v.get(k)
         return v.get(k)
     rows = {name: val(res.get(name, {})) for name in ("before", "ai", "yours")}
     yours = res.get("yours", {})
@@ -774,8 +792,7 @@ def card_for(lab: str, title: str, metric: str, res: dict, key: str, *, pct: boo
     return {"version": CARD_VERSION, "lab": lab, "course": TITLES.get(course, course), "day": int(day), "title": title,
             "metric": metric, "unit": "percent" if pct else ("usd" if money else "number"), "rows": rows,
             "extra": [{"label": lbl, "unit": "percent" if p else "number",
-                       "rows": {n: (None if res.get(n, {}).get("not_written") or (gate and not res.get(n, {}).get(gate) and k != gate)
-                                    else res.get(n, {}).get(k)) for n in ("before", "ai", "yours")}}
+                       "rows": {n: val(res.get(n, {}), k) for n in ("before", "ai", "yours")}}
                       for lbl, k, p in (extra or [])],
             "failures": {n: res.get(n, {}).get("failures", []) for n in ("before", "ai", "yours")},
             "verdict": verdict, "built": built, "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
