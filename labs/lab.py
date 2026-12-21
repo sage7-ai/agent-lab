@@ -3,6 +3,9 @@
     lab                 what today's lab asks for, and where you are
     lab check           check your work (offline, free)
     lab diff            what you've changed since the starting point
+    lab pair            what an AI teammate proposed for today's function: review it before you write yours
+    lab moment          run yours next to the naive draft and the AI's proposal, and get a result card
+    lab moment --live   the same against a real model through the sandbox gateway (some labs; pennies, capped)
     lab start <id>      switch to a lab's starting point, e.g.  lab start build-production-agents/4
     lab list            every lab
 
@@ -15,6 +18,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -60,6 +64,9 @@ def write_marker(repo: Path, lab_id: str) -> None:
     if excl.parent.is_dir() and ".lab" not in excl.read_text(errors="ignore").split():
         with excl.open("a") as fh:
             fh.write("\n.lab\nruns/\nanalysis/*.pyc\n")
+    if excl.parent.is_dir() and ".lab-out/" not in excl.read_text(errors="ignore").split():
+        with excl.open("a") as fh:
+            fh.write(".lab-out/\n")
 
 
 def label(lab_id: str) -> str:
@@ -92,7 +99,111 @@ def cmd_check(repo: Path) -> int:
         print(f"  {GREEN + '✓' if ok else RED + '✗'}{OFF} {msg}")
     passed = all(ok for ok, _ in results)
     print(f"\n  {GREEN + BOLD + 'Done: every check passes.' if passed else BOLD + 'Not yet: fix the items marked ✗ and run lab check again.'}{OFF}\n")
+    if passed and m["id"] in MOMENT_LABS:
+        print(f"  Next: {BOLD}lab moment{OFF} runs yours next to a naive draft and an AI's proposal, and shows the difference.\n")
+    save_out(repo, "check.json", {"lab": m["id"], "passed": passed, "items": [{"ok": ok, "message": msg} for ok, msg in results],
+                                  "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
     return 0 if passed else 1
+
+
+MOMENT_LABS = {"agent-harnesses/1", "agent-harnesses/2", "agent-harnesses/3",
+               "build-production-agents/1", "build-production-agents/2", "build-production-agents/3"}
+
+
+def save_out(repo: Path, name: str, data: dict) -> None:
+    """Results for the course page and Sage (check output, result cards). Never committed: .lab-out/ is ignored."""
+    try:
+        out = repo / ".lab-out"
+        out.mkdir(exist_ok=True)
+        (out / name).write_text(json.dumps(data, indent=2) + "\n")
+    except OSError:
+        pass
+
+
+def fmt(v, unit: str) -> str:
+    if v is None:
+        return "not written"
+    if unit == "percent":
+        return f"{v * 100:.0f}%"
+    if unit == "usd":
+        return f"${v:,.0f}"
+    return f"{v:,}" if isinstance(v, int) else f"{v:,.4g}"
+
+
+def cmd_moment(repo: Path, rest: list[str]) -> int:
+    m = marker(repo)
+    if not m:
+        print("No lab picked here. Pick one with:  lab start <id>")
+        return 2
+    if m["id"] not in MOMENT_LABS:
+        print(f"{label(m['id'])} has no moment yet. Run lab check, and read the course page's results step.")
+        return 0
+    live = "--live" in rest
+    if live:
+        print(f"{DIM}Live: real model calls through the sandbox gateway, capped at a few cents for this run.{OFF}")
+    env = {**os.environ, "PYTHONPATH": str(repo), "PYTHONDONTWRITEBYTECODE": "1", "LAB_REPO": str(repo)}
+    print(f"{DIM}Running three versions on the same scenario...{OFF}")
+    r = subprocess.run([sys.executable, str(HERE / "moments.py"), m["id"], *rest], cwd=repo, env=env,
+                       capture_output=True, text=True, timeout=900)
+    line = (r.stdout.strip().splitlines() or [""])[-1]
+    try:
+        card = json.loads(line)
+    except ValueError:
+        print(f"{RED}The moment couldn't run.{OFF}\n{(r.stderr or r.stdout)[-1500:]}")
+        return 1
+    if "--json" in rest:
+        print(json.dumps(card, indent=2))
+        return 0
+    slug = m["id"].replace("/", "-")
+    save_out(repo, f"card-{slug}.json", card)
+    names = {"before": "naive draft", "ai": "AI teammate", "yours": "yours"}
+    print(f"\n{BOLD}{card['course']}, Day {card['day']}: {card['title']}{OFF}")
+    print(f"  {card['metric']}")
+    for k in ("before", "ai", "yours"):
+        v = card["rows"][k]
+        print(f"    {names[k]:<12} {(GREEN + BOLD) if k == 'yours' else ''}{fmt(v, card['unit'])}{OFF}")
+    for e in card.get("extra", []):
+        vals = "   ".join(f"{names[k]} {fmt(e['rows'][k], e['unit'])}" for k in ("before", "ai", "yours"))
+        print(f"  {DIM}{e['label']}:{OFF} {vals}")
+    for k in ("before", "ai", "yours"):
+        for f in card["failures"].get(k, [])[:3]:
+            print(f"  {DIM}{names[k]}: {f}{OFF}")
+    if card.get("example"):
+        ex = card["example"]
+        print(f"  {DIM}e.g. \"{ex['question']}\": naive draft found {ex['before_top']}, yours found {ex['yours_top']}{OFF}")
+    lv = card.get("live")
+    if lv:
+        if lv.get("skipped"):
+            print(f"\n  Live run skipped: {lv['skipped']}")
+        else:
+            print(f"\n  {BOLD}Live, on {lv['model']}:{OFF} naive draft {lv['before']['passed']}/{lv['before']['of']}, "
+                  f"yours {lv['yours']['passed']}/{lv['yours']['of']}   "
+                  f"{DIM}{lv['calls']} calls, {lv['input_tokens']:,} in / {lv['output_tokens']:,} out, ${lv['cost_usd']:.4f}{OFF}")
+            for k in ("before", "yours"):
+                for n in lv[k]["notes"]:
+                    print(f"  {DIM}{names[k]}: {n}{OFF}")
+    print(f"\n  {card['verdict']}")
+    print(f"  {DIM}Built: {card['built']}{OFF}")
+    print(f"  {DIM}Card saved to .lab-out/card-{slug}.json{OFF}\n")
+    return 0
+
+
+def cmd_pair(repo: Path) -> int:
+    import inspect
+
+    import variants
+
+    m = marker(repo)
+    if not m or m["id"] not in variants.VARIANTS:
+        print("No AI proposal for this lab. Run lab to see today's task.")
+        return 0
+    ai = variants.VARIANTS[m["id"]][1]
+    print(f"\n{BOLD}{label(m['id'])}: an AI teammate's proposal{OFF}")
+    print(f"  {DIM}Asked for today's function, a coding assistant wrote this. It reads well. Review it like a pull "
+          f"request: what does it get wrong, and what would that cost in production? Then write yours.{OFF}\n")
+    print(inspect.getsource(ai))
+    print(f"  {DIM}When yours passes lab check, run lab moment: it scores this proposal next to yours.{OFF}\n")
+    return 0
 
 
 def cmd_diff(repo: Path) -> int:
@@ -134,6 +245,10 @@ def main(argv: list[str]) -> int:
         return cmd_check(repo)
     if cmd == "diff":
         return cmd_diff(repo)
+    if cmd == "moment":
+        return cmd_moment(repo, rest)
+    if cmd == "pair":
+        return cmd_pair(repo)
     if cmd == "list":
         return cmd_list()
     if cmd == "start" and rest:

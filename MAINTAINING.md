@@ -193,3 +193,22 @@ loop above and force-push them. Course text that quotes code (file names, functi
 repository under `site/learn-private/`; keep the two in step.
 
 Day 4's alternative path links `https://app.forgein.ai/labs/evals` for learners without an API key.
+
+## Moments and AI-pair review (`lab moment`, `lab pair`)
+
+`labs/moments.py` runs three versions of a lab's function on one scenario (the naive draft and the AI proposal from
+`labs/variants.py`, and the learner's code) and prints a result card, saved to `.lab-out/` (ignored by git). Offline
+moments are deterministic and free: a scripted model plays the scenario and `moments.check_request` rejects requests
+the Messages API would reject. `--live` runs some moments on a real model through `ANTHROPIC_BASE_URL` with a hard
+budget (`LIVE_BUDGET_USD`). `tests/test_moments.py` checks, on `main`, that every moment runs and the solution beats
+both other versions; it skips itself on lab branches.
+
+The sandbox runs `labs/` from the image's copy of `main`, so a change here reaches learners with a lab image rebuild
+(sage7-platform → Actions → "sandbox lab image"). Copy `labs/` and `tests/test_moments.py` onto each `day-NN` and
+`harness-NN` branch as well (one commit on top), so a local clone on a branch has the same commands. Design, figures
+and the budget: sage7-site `docs/learn/lab2-content.md`.
+
+Adding a moment: write `before` and `ai` in `variants.py` (the AI version gets a neutral docstring and exactly one
+realistic flaw), a `moment_<x>` in `moments.py` that returns `card_for(...)`, register it in `MOMENTS` (and `LIVE` if
+it has a live mode), add the lab to `MOMENT_LABS` in `lab.py`, and add `lab pair` / `lab moment` steps to the course
+day.
