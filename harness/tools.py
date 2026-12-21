@@ -31,7 +31,6 @@ class Tool:
 def validate(schema: dict[str, Any], args: dict[str, Any]) -> list[str]:
     """Problems with `args` against a JSON-Schema subset (required, type, enum, additionalProperties), as short
     sentences the model can act on. An empty list means valid."""
-    # >>> lab harness=2
     problems: list[str] = []
     if not isinstance(args, dict):
         return ["arguments must be a JSON object"]
@@ -53,9 +52,6 @@ def validate(schema: dict[str, Any], args: dict[str, Any]) -> list[str]:
         if "enum" in spec and value not in spec["enum"]:
             problems.append(f"argument '{name}' must be one of {spec['enum']}, got {value!r}")
     return problems
-    # === stub
-    # return []   # Day 2 lab: no validation yet, so bad arguments reach the tool
-    # <<< lab
 
 
 class Registry:
@@ -89,7 +85,6 @@ class Registry:
                 block["is_error"] = True
             return block
 
-        # >>> lab harness=2
         tool = self.tools.get(name)
         if tool is None:
             return result(f"Unknown tool '{name}'. Available tools: {', '.join(sorted(self.tools))}.", True)
@@ -106,7 +101,3 @@ class Registry:
             return result(f"{shown}\n\n[truncated: showing {MAX_RESULT_CHARS} of {len(text)} characters. "
                           f"Narrow the request (a smaller range, a more specific query) to see the rest.]")
         return result(text)
-        # === stub
-        # tool = self.tools[name]            # Day 2 lab: an unknown name raises KeyError and kills the run
-        # return result(str(tool.fn(**args)))   # a tool error raises too, and nothing is ever truncated
-        # <<< lab
