@@ -2,6 +2,8 @@
 
     lab                 what today's lab asks for, and where you are
     lab check           check your work (offline, free)
+    lab check --json    the same, as JSON (the browser workspace's Checks panel reads it)
+    lab run             run today's runnable entry point, when the lab has one
     lab diff            what you've changed since the starting point
     lab pair            what an AI teammate proposed for today's function: review it before you write yours
     lab moment          run yours next to the naive draft and the AI's proposal, and get a result card
@@ -85,6 +87,33 @@ def cmd_show(repo: Path) -> int:
     print(f"\n  The full steps are on the course page. Your code is in {repo}.")
     print(f"  {BOLD}lab check{OFF}  checks your work   {BOLD}lab diff{OFF}  shows what you changed\n")
     return 0
+
+
+def cmd_check_json(repo: Path) -> int:
+    """{"lab", "label", "passed", "checks": [{"ok", "msg"}], "tests": [{"name", "ok", "message"}]} on stdout."""
+    m = marker(repo)
+    if not m:
+        print(json.dumps({"lab": None, "label": None, "passed": False, "checks": [], "tests": [],
+                          "error": "No lab picked in this repository."}))
+        return 2
+    lab = LABS[m["id"]]
+    checks.LAST_TESTS.clear()
+    results = checks.run(lab["check"], repo, m.get("start"))
+    passed = all(ok for ok, _ in results)
+    print(json.dumps({"lab": m["id"], "label": label(m["id"]), "passed": passed,
+                      "checks": [{"ok": ok, "msg": msg} for ok, msg in results], "tests": list(checks.LAST_TESTS)}))
+    return 0 if passed else 1
+
+
+def cmd_run(repo: Path) -> int:
+    """The lab's runnable entry point (catalog key "run", a command run in the repository), if it has one."""
+    m = marker(repo)
+    cmd = LABS.get((m or {}).get("id", ""), {}).get("run")
+    if not cmd:
+        print("This lab has no runnable entry point. Use lab check, or run the commands from the course page.")
+        return 3
+    print(f"$ {cmd}", flush=True)
+    return subprocess.run(cmd, shell=True, cwd=repo).returncode
 
 
 def cmd_check(repo: Path) -> int:
@@ -242,7 +271,9 @@ def main(argv: list[str]) -> int:
         return cmd_show(repo)
     cmd, rest = argv[0], argv[1:]
     if cmd == "check":
-        return cmd_check(repo)
+        return cmd_check_json(repo) if "--json" in rest else cmd_check(repo)
+    if cmd == "run":
+        return cmd_run(repo)
     if cmd == "diff":
         return cmd_diff(repo)
     if cmd == "moment":

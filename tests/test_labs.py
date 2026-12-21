@@ -42,3 +42,38 @@ def test_policy_predictions_are_scored(tmp_path):
     results = checks.check_lat2(work, None)
     assert results[0] == (True, "predictions recorded: all five match the policy")
     assert results[1][0] is False   # no working agreement yet
+
+
+def test_junit_results_become_one_row_per_test(tmp_path):
+    xml = tmp_path / "j.xml"
+    xml.write_text('<testsuites><testsuite><testcase classname="tests.test_x" name="test_ok"/>'
+                   '<testcase classname="tests.test_x" name="test_bad"><failure message="assert 1 == 2">tb</failure>'
+                   '</testcase><testcase classname="tests.test_x" name="test_skip"><skipped/></testcase>'
+                   '</testsuite></testsuites>')
+    assert checks._junit(xml) == [{"name": "test_x::test_ok", "ok": True, "message": ""},
+                                  {"name": "test_x::test_bad", "ok": False, "message": "assert 1 == 2"}]
+
+
+def test_check_json_reports_checks_and_needs_a_lab(tmp_path, capsys, monkeypatch):
+    import lab
+    work = tmp_path / "agent-lab"
+    shutil.copytree(ROOT, work, ignore=shutil.ignore_patterns(".git", ".venv", "runs", "__pycache__", ".pytest_cache"))
+    assert lab.cmd_check_json(work) == 2
+    out = json.loads(capsys.readouterr().out)
+    assert out["passed"] is False and out["checks"] == [] and out["error"]
+    (work / ".lab").write_text(json.dumps({"id": "leading-ai-teams/2", "start": None}))
+    (work / "predictions.txt").write_text("allow\nallow\napprove\ndeny\ndeny\n")
+    code = lab.cmd_check_json(work)
+    out = json.loads(capsys.readouterr().out)
+    assert out["lab"] == "leading-ai-teams/2" and out["label"].endswith("Day 2")
+    assert out["checks"][0] == {"ok": True, "msg": "predictions recorded: all five match the policy"}
+    assert code == (0 if out["passed"] else 1) and out["tests"] == []
+
+
+def test_run_without_an_entry_point_says_so(tmp_path, capsys):
+    import lab
+    work = tmp_path / "agent-lab"
+    work.mkdir()
+    (work / ".lab").write_text(json.dumps({"id": "leading-ai-teams/2", "start": None}))
+    assert lab.cmd_run(work) == 3
+    assert "no runnable entry point" in capsys.readouterr().out
