@@ -176,14 +176,19 @@ K = 3   # trials per task: 0 clean, 1 a server pause before the answer, 2 a max_
 def fs_registry(fs: dict):
     from harness.tools import Registry
 
+    def at(path: str) -> str:   # the working directory is /w, so "notes.txt" means /w/notes.txt
+        return path if path.startswith("/") else "/w/" + path.lstrip("./")
+
     reg = Registry()
-    reg.add("read", "Read a file and return its text.", {"properties": {"path": {"type": "string"}}, "required": ["path"]},
-            lambda path: fs[path] if path in fs else f"No such file: {path}")
+    reg.add("read", "Read a file and return its text. The working directory is /w.",
+            {"properties": {"path": {"type": "string"}}, "required": ["path"]},
+            lambda path: fs[at(path)] if at(path) in fs else f"No such file: {at(path)}")
     reg.add("write", "Write text to a file, creating or replacing it.",
             {"properties": {"path": {"type": "string"}, "text": {"type": "string"}}, "required": ["path", "text"]},
-            lambda path, text: fs.__setitem__(path, text) or f"Wrote {len(text)} characters to {path}")
+            lambda path, text: fs.__setitem__(at(path), text) or f"Wrote {len(text)} characters to {at(path)}")
 
     def delete(path):
+        path = at(path)
         gone = [p for p in fs if p == path or p.startswith(path.rstrip("/") + "/")]
         for p in gone:
             del fs[p]
@@ -360,7 +365,8 @@ def live_harness1(model: str) -> dict:
                     # A real model words things its own way: a file must exist and hold every expected line.
                     good = res.status == "done" and all(
                         (v is None and p not in fs) or (v is not None and any(
-                            q.endswith(p.rsplit("/", 1)[-1]) and all(x in fs[q] for x in v.split("\n")) for q in fs))
+                            q.endswith(p.rsplit("/", 1)[-1]) and all(x.strip("- ").strip() in fs[q] for x in v.split("\n"))
+                            for q in fs))
                         for p, v in task["after"].items())
                     return good, f"status {res.status}"
                 try:
@@ -372,6 +378,8 @@ def live_harness1(model: str) -> dict:
                     notes.append(f"{task['id']}: {note}")
         rows[key] = {"passed": ok_n, "of": len(tasks), "notes": notes[:3]}
     rows["parallel_turns"] = parallel[0]
+    rows["note"] = ("A clean real run rarely hits a pause or a cut, so the naive draft often passes here too: that is "
+                    "why the scripted runs above inject the stop reasons production eventually sends.")
     return {"model": model, **rows, "calls": budget.calls, "input_tokens": budget.input_tokens,
             "output_tokens": budget.output_tokens, "cost_usd": round(budget.spent, 5)}
 
@@ -710,6 +718,8 @@ def live_bpa2(model: str, data: dict) -> dict:
                 if not ok:
                     notes.append(f"{tid}: {note}")
         rows[key] = {"passed": ok_n, "of": 3, "notes": notes[:3]}
+    rows["note"] = ("A clean real run rarely hits a pause or a cut, so the naive draft often passes here too: that is "
+                    "why the scripted runs above inject the stop reasons production eventually sends.")
     return {"model": model, **rows, "calls": budget.calls, "input_tokens": budget.input_tokens,
             "output_tokens": budget.output_tokens, "cost_usd": round(budget.spent, 5)}
 
@@ -819,7 +829,11 @@ def main(argv: list[str]) -> int:
     if live and lab not in LIVE:
         live = False
     os.chdir(os.environ.get("LAB_REPO", os.getcwd()))
-    card = MOMENTS[lab](live, model)
+    try:
+        card = MOMENTS[lab](live, model)
+    except (ImportError, SyntaxError) as e:   # the learner's file doesn't import: say so, don't dump a traceback
+        print(json.dumps({"error": f"your code doesn't import yet: {type(e).__name__}: {e}. Run lab check to see where."}))
+        return 1
     print(json.dumps(card))
     return 0
 
