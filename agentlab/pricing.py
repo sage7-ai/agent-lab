@@ -32,7 +32,6 @@ def cost_usd(usage: dict, model: str) -> float:
     (input written to the cache), cache_read_input_tokens (input served from the cache) and output_tokens (which include
     thinking tokens).
     """
-    # >>> lab day=1
     prompt = sum(usage.get(k, 0) for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
     p = PRICES_LONG[model] if model in PRICES_LONG and prompt > LONG_PROMPT_TOKENS else PRICES[model]
     per = 1_000_000
@@ -42,9 +41,6 @@ def cost_usd(usage: dict, model: str) -> float:
         + usage.get("cache_read_input_tokens", 0) * p["cache_read"] / per
         + usage.get("output_tokens", 0) * p["output"] / per
     )
-    # === stub
-    # raise NotImplementedError("Day 1 lab: price all four usage counters")
-    # <<< lab
 
 
 _MOST_EXPENSIVE = max(PRICES, key=lambda m: PRICES[m]["output"])
