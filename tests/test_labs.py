@@ -19,7 +19,7 @@ def test_catalog_entries_are_well_formed():
     for lab_id, lab in CATALOG.items():
         assert re.fullmatch(r"[a-z0-9-]+/\d{1,2}", lab_id), lab_id
         assert lab["check"] in checks.CHECKS, lab_id
-        assert lab["start"] == "main" or re.fullmatch(r"day-\d\d", lab["start"]), lab_id
+        assert lab["start"] == "main" or re.fullmatch(r"(day|harness)-\d\d", lab["start"]), lab_id
         assert lab["goal"].strip()
 
 
@@ -28,7 +28,7 @@ def test_every_check_reports_on_an_untouched_copy(tmp_path):
     shutil.copytree(ROOT, work, ignore=shutil.ignore_patterns(".git", ".venv", "runs", "__pycache__", ".pytest_cache", "tests"))
     (work / "tests").mkdir()
     for name in checks.CHECKS:
-        if name in ("tests", "capstone", "eid5"):
+        if name in ("tests", "capstone", "eid5", "harness"):
             continue   # these run pytest; covered by the starting-point checks in MAINTAINING.md
         results = checks.run(name, work, None)
         assert results and all(isinstance(ok, bool) and msg for ok, msg in results), name

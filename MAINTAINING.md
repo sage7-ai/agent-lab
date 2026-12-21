@@ -123,6 +123,40 @@ done
 
 `verify_checkpoints.py` passed for all ten days on 2026-12-18, including after the review fixes.
 
+## The harness track (Agent harnesses)
+
+SAGE7's course *Agent harnesses: the engineering around the model* builds a second thing in this repository: a minimal
+harness in `harness/`, one layer per day, standard library only. Every lab runs offline against `harness.model.ScriptedModel`
+(responses in the Messages API shape, with simulated prefix caching), so the tests are free and deterministic;
+`harness.model.ClaudeModel` drives the same harness against the real API.
+
+| Day | Branch | Learner implements | Tests |
+|---|---|---|---|
+| 1 | `harness-01` | `Harness._loop` (loop.py): stop reasons, turn limit, one message of results | `test_harness01_loop.py` |
+| 2 | `harness-02` | `validate` and `Registry.call` (tools.py) | `test_harness02_tools.py` |
+| 3 | `harness-03` | `Context.fit` (context.py): clear old tool results, then compact | `test_harness03_context.py` |
+| 4 | `harness-04` | `Session.messages`, `Memory.path` (state.py) | `test_harness04_state.py` |
+| 5 | `harness-05` | `Workspace.resolve`, `env`, `run` (sandbox.py) | `test_harness05_sandbox.py` |
+| 6 | `harness-06` | `Policy.decide`, `Policy.check` (permissions.py) | `test_harness06_permissions.py` |
+| 7 | `harness-07` | `Tracer.span`, `run_suite` (observe.py) | `test_harness07_observe.py` |
+| 8 | `harness-08` | `delegate`, `FeatureList.update` (orchestrate.py) | `test_harness08_orchestrate.py` |
+| 9 | `harness-09` | `Pricing.cost`, `Meter.hit_rate` (cost.py) | `test_harness09_cost.py` |
+| 10 | `harness-10` | `build_harness` (build.py): the capstone | `test_harness10_capstone.py` |
+
+Fences are `# >>> lab harness=N`; branches carry `LAB_HARNESS` (not `LAB_DAY`), and the two tracks never stub each
+other's code. Cut and check them like the day track:
+
+```bash
+python scripts/verify_checkpoints.py harness
+for n in 01 02 03 04 05 06 07 08 09 10; do
+  python scripts/checkpoint.py --track harness --day ${n#0} --out ../agent-lab-harness-$n
+  # then commit that tree to branch harness-$n
+done
+```
+
+`verify_checkpoints.py` passed for both tracks on 2026-12-20. Prices in `harness/cost.py` are Claude API list prices
+checked 2026-12-20; re-check them when the course's REFRESH.md review runs.
+
 ## Lab catalogue and checks
 
 `labs/catalog.json` maps each course day with a lab (`<course>/<day>`) to its starting branch and to a check in

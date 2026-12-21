@@ -19,4 +19,4 @@ dev = ["pytest>=8", "mcp>=2.3,<3"]
 testpaths = ["tests"]
 
 [tool.setuptools]
-packages = ["agentlab", "evals"]
+packages = ["agentlab", "evals", "harness"]

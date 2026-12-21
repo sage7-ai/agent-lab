@@ -8,6 +8,14 @@ follow-on course *Evals in depth* uses the same agent. All SAGE7 courses: [sage7
 The agent reads a ticket, looks up the sender, searches the knowledge base, sets a category and priority, escalates
 when policy says so, issues a service credit within limits, and drafts a reply for a person to send.
 
+## Also here: a harness from scratch
+
+`harness/` is a second, separate project for SAGE7's course *Agent harnesses: the engineering around the model*: a
+minimal agent harness built one layer a day (the loop, tools, context, state and memory, the execution environment,
+permissions, tracing and evals, orchestration, cost), standard library only, then assembled into a coding agent on
+Day 10. Its labs start on branches `harness-01` … `harness-10` and run offline (`pytest -k harness`). See
+`harness/__init__.py` for the map.
+
 ## Setup
 
 ```bash
