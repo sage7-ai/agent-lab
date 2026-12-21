@@ -819,7 +819,11 @@ def main(argv: list[str]) -> int:
     if live and lab not in LIVE:
         live = False
     os.chdir(os.environ.get("LAB_REPO", os.getcwd()))
-    card = MOMENTS[lab](live, model)
+    try:
+        card = MOMENTS[lab](live, model)
+    except (ImportError, SyntaxError) as e:   # the learner's file doesn't import: say so, don't dump a traceback
+        print(json.dumps({"error": f"your code doesn't import yet: {type(e).__name__}: {e}. Run lab check to see where."}))
+        return 1
     print(json.dumps(card))
     return 0
 

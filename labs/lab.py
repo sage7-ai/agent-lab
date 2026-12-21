@@ -180,6 +180,9 @@ def cmd_moment(repo: Path, rest: list[str]) -> int:
     except ValueError:
         print(f"{RED}The moment couldn't run.{OFF}\n{(r.stderr or r.stdout)[-1500:]}")
         return 1
+    if "error" in card:
+        print(f"\n  {RED}{card['error']}{OFF}\n")
+        return 1
     if "--json" in rest:
         print(json.dumps(card, indent=2))
         return 0
