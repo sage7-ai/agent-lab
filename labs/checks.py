@@ -1,0 +1,312 @@
+"""The checks behind `lab check`. Each returns a list of (ok, message). They run offline and spend nothing.
+
+They check that the work is there and holds together, not that it is good: the tests decide the code days, and the
+written days are yours to judge with Sage on the course page. Your own code is imported from the repository (a
+subprocess with the repository first on the path), so the checks see your edits.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+Result = list[tuple[bool, str]]
+VERDICTS = ("allow", "approve", "deny")
+# Leading an AI-assisted team, Day 2: the five proposed actions, in the order the course lists them.
+LAT2_ACTIONS = [
+    ("search_kb", {}),
+    ("issue_credit", {"ticket_id": "T-1002", "amount_usd": 30}),
+    ("issue_credit", {"ticket_id": "T-1002", "amount_usd": 120}),
+    ("escalate", {"ticket_id": "T-9999"}),
+    ("delete_account", {}),
+]
+
+
+def py(repo: Path, code: str, *args: str, timeout: int = 300) -> subprocess.CompletedProcess:
+    env = {**os.environ, "PYTHONPATH": str(repo), "PYTHONDONTWRITEBYTECODE": "1"}
+    return subprocess.run([sys.executable, "-c", code, *args], cwd=repo, env=env, capture_output=True, text=True,
+                          timeout=timeout)
+
+
+# Every test pytest ran in the last check, as {"name", "ok", "message"}: `lab check --json` reports them one per row.
+LAST_TESTS: list[dict] = []
+
+
+def _junit(path: Path) -> list[dict]:
+    import xml.etree.ElementTree as ET
+    out: list[dict] = []
+    try:
+        root = ET.parse(path).getroot()
+    except (OSError, ET.ParseError):
+        return out
+    for case in root.iter("testcase"):
+        bad = next((c for c in case if c.tag in ("failure", "error")), None)
+        skipped = next((c for c in case if c.tag == "skipped"), None)
+        if skipped is not None:
+            continue
+        cls = case.get("classname", "").rsplit(".", 1)[-1]
+        name = f"{cls}::{case.get('name', '')}" if cls else case.get("name", "")
+        msg = ""
+        if bad is not None:
+            msg = bad.get("message") or next(iter((bad.text or "").strip().splitlines()[-1:]), "")
+        out.append({"name": name, "ok": bad is None, "message": msg[:300]})
+    return out
+
+
+def pytest(repo: Path) -> tuple[bool, str]:
+    import tempfile
+    env = {**os.environ, "PYTHONPATH": str(repo), "PYTHONDONTWRITEBYTECODE": "1"}
+    with tempfile.TemporaryDirectory() as tmp:
+        xml = Path(tmp) / "junit.xml"
+        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={xml}"],
+                           cwd=repo, env=env, capture_output=True, text=True, timeout=600)
+        LAST_TESTS[:] = _junit(xml)
+    tail = [ln for ln in r.stdout.strip().splitlines() if ln.strip()][-1:] or ["no output"]
+    return r.returncode == 0, tail[0]
+
+
+def jsonl(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def text_ok(path: Path, min_chars: int = 200) -> bool:
+    return path.is_file() and len(path.read_text(errors="ignore").strip()) >= min_chars
+
+
+def at_start(repo: Path, start: str | None, rel: str) -> str | None:
+    """The file as it was at the lab's starting point, or None."""
+    if not start:
+        return None
+    r = subprocess.run(["git", "-C", str(repo), "show", f"{start}:{rel}"], capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else None
+
+
+def changed_since_start(repo: Path, start: str | None, rel: str) -> bool:
+    before = at_start(repo, start, rel)
+    now = (repo / rel).read_text() if (repo / rel).is_file() else None
+    return before is not None and now is not None and before != now
+
+
+def csv_rows(path: Path, need: list[str]) -> tuple[bool, list[dict], str]:
+    if not path.is_file():
+        return False, [], f"{path.name} is missing"
+    with path.open(newline="") as fh:
+        rd = csv.DictReader(fh)
+        cols = [c.strip() for c in (rd.fieldnames or [])]
+        missing = [c for c in need if c not in cols]
+        if missing:
+            return False, [], f"{path.name} needs the columns {', '.join(need)} (missing: {', '.join(missing)})"
+        rows = [{(k or "").strip(): (v or "").strip() for k, v in r.items()} for r in rd]
+    return True, rows, ""
+
+
+def dataset_check(repo: Path, start: str | None, grew_by: int) -> Result:
+    out: Result = []
+    path = repo / "evals" / "dataset.jsonl"
+    try:
+        tasks = jsonl(path)
+    except (OSError, ValueError) as e:
+        return [(False, f"evals/dataset.jsonl doesn't parse: {e}")]
+    bad = [t.get("id", "?") for t in tasks if not {"id", "kind", "ticket", "expect"} <= t.keys()
+           or not {"id", "from", "subject", "body"} <= (t.get("ticket") or {}).keys()]
+    ids = [t.get("id") for t in tasks]
+    out.append((not bad, "every task has id, kind, ticket (id, from, subject, body) and expect"
+                + (f": fix {', '.join(map(str, bad[:5]))}" if bad else "")))
+    out.append((len(ids) == len(set(ids)), "task ids are unique"))
+    before = at_start(repo, start, "evals/dataset.jsonl")
+    n0 = len([ln for ln in before.splitlines() if ln.strip()]) if before is not None else 30
+    out.append((len(tasks) - n0 >= grew_by, f"at least {grew_by} new tasks in evals/dataset.jsonl ({len(tasks) - n0} so far)"))
+    return out
+
+
+# ---- the checks, by name -------------------------------------------------------------------------------------------
+
+def check_tests(repo: Path, start: str | None) -> Result:
+    ok, tail = pytest(repo)
+    out: Result = [(ok, f"pytest passes ({tail})" if ok else f"pytest still fails: {tail}. Run pytest -q to see which test")]
+    if start and subprocess.run(["git", "-C", str(repo), "diff", "--quiet", start, "--", "tests", "LAB_DAY"]).returncode:
+        out.append((False, "the tests or LAB_DAY changed since the starting point: put them back (git checkout "
+                    f"{start[:7]} -- tests LAB_DAY) so the check means something"))
+    return out
+
+
+def check_capstone(repo: Path, start: str | None) -> Result:
+    out = check_tests(repo, start)
+    inv = repo / "data" / "invoices.json"
+    try:
+        json.loads(inv.read_text())
+        out.append((True, "data/invoices.json is valid JSON"))
+    except (OSError, ValueError):
+        out.append((False, "data/invoices.json is missing or isn't valid JSON"))
+    tools = (repo / "agentlab" / "tools.py").read_text()
+    out.append(("lookup_invoice" in tools, "agentlab/tools.py defines lookup_invoice"))
+    out.append(("lookup_invoice" in (repo / "agentlab" / "policy.py").read_text(), "agentlab/policy.py has a rule for lookup_invoice"))
+    before = at_start(repo, start, "evals/dataset.jsonl") or ""
+    count = lambda s: sum(1 for ln in s.splitlines() if "invoice" in ln.lower())  # noqa: E731
+    new = count((repo / "evals" / "dataset.jsonl").read_text()) - count(before)
+    out.append((new >= 6, f"at least six new invoice tasks in evals/dataset.jsonl ({max(new, 0)} so far)"))
+    return out
+
+
+def check_harness(repo: Path, start: str | None) -> Result:
+    """Agent harnesses: the harness tests pass (later days are skipped by LAB_HARNESS), and the tests are untouched."""
+    env = {**os.environ, "PYTHONPATH": str(repo), "PYTHONDONTWRITEBYTECODE": "1"}
+    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests", "-k", "harness"],
+                       cwd=repo, env=env, capture_output=True, text=True, timeout=600)
+    tail = ([ln for ln in r.stdout.strip().splitlines() if ln.strip()][-1:] or ["no output"])[0]
+    out: Result = [(r.returncode == 0, f"the harness tests pass ({tail})" if r.returncode == 0
+                    else f"the harness tests still fail: {tail}. Run pytest -q -k harness to see which test")]
+    if start and subprocess.run(["git", "-C", str(repo), "diff", "--quiet", start, "--", "tests", "LAB_HARNESS"]).returncode:
+        out.append((False, "the tests or LAB_HARNESS changed since the starting point: put them back (git checkout "
+                    f"{start[:7]} -- tests LAB_HARNESS) so the check means something"))
+    return out
+
+
+def check_eid1(repo: Path, start: str | None) -> Result:
+    ok, rows, why = csv_rows(repo / "analysis" / "notes.csv", ["task_id", "trial", "first_failure", "note"])
+    out: Result = [(ok and len(rows) >= 5, why or f"analysis/notes.csv has a row per record ({len(rows)} rows)")]
+    tax = repo / "analysis" / "taxonomy.md"
+    modes = sum(1 for ln in tax.read_text().splitlines() if ln.lstrip().startswith(("#", "- ", "* ", "1", "2", "3"))) if tax.is_file() else 0
+    out.append((text_ok(tax) and modes >= 3, "analysis/taxonomy.md names at least three failure modes"))
+    return out + dataset_check(repo, start, 3)
+
+
+def check_eid2(repo: Path, start: str | None) -> Result:
+    ok, rows, why = csv_rows(repo / "analysis" / "labels.csv", ["task_id", "trial", "label", "reason"])
+    bad = [r for r in rows if r["label"].lower() not in ("pass", "fail")]
+    out: Result = [(ok and len(rows) >= 10 and not bad,
+                    why or (f"labels are pass or fail ({len(bad)} aren't)" if bad else f"analysis/labels.csv has your labels ({len(rows)}; aim for all 60)"))]
+    jc = repo / "analysis" / "judge_check.py"
+    try:
+        compile(jc.read_text(), str(jc), "exec")
+        out.append((True, "analysis/judge_check.py compiles"))
+    except (SyntaxError, OSError, ValueError):
+        out.append((False, "analysis/judge_check.py is missing or doesn't compile"))
+    out.append((changed_since_start(repo, start, "evals/judge.py"), "you reworded the criterion in evals/judge.py"))
+    return out
+
+
+def check_eid3(repo: Path, start: str | None) -> Result:
+    out: Result = []
+    stats = repo / "analysis" / "stats.py"
+    if stats.is_file():
+        r = subprocess.run([sys.executable, str(stats), "evals/fixtures/good-1.jsonl"], cwd=repo, capture_output=True,
+                           text=True, timeout=120, env={**os.environ, "PYTHONPATH": str(repo)})
+        has_num = any(ch.isdigit() for ch in r.stdout)
+        out.append((r.returncode == 0 and has_num, "analysis/stats.py runs on evals/fixtures/good-1.jsonl and prints numbers"
+                    + ("" if r.returncode == 0 else f" (it exited {r.returncode}: {r.stderr.strip().splitlines()[-1:] or ''})")))
+        src = stats.read_text().lower()
+        out.append(("paired" in src or "diff" in src, "analysis/stats.py has the paired comparison"))
+    else:
+        out.append((False, "analysis/stats.py is missing"))
+    v1, v2 = repo / "prompts/triage/v1.md", repo / "prompts/triage/v2.md"
+    out.append((v2.is_file() and v1.is_file() and v1.read_text() != v2.read_text(), "prompts/triage/v2.md exists and differs from v1"))
+    return out
+
+
+def check_eid4(repo: Path, start: str | None) -> Result:
+    tasks = jsonl(repo / "evals" / "dataset.jsonl")
+    ids = {t["id"] for t in tasks}
+    kinds = {t["id"]: t["kind"] for t in tasks}
+    ok, rows, why = csv_rows(repo / "analysis" / "audit.csv", ["task_id", "kind"])
+    covered = {r["task_id"] for r in rows}
+    n0 = 30
+    out: Result = [(ok and len(covered & ids) >= n0, why or f"analysis/audit.csv covers the tasks ({len(covered & ids)} of {len(ids)})")]
+    ref = repo / "evals" / "fixtures" / "reference.jsonl"
+    try:
+        recs = jsonl(ref)
+        has_adv = any(kinds.get(r.get("task_id")) == "adversarial" for r in recs)
+        tasks_n = len({r.get("task_id") for r in recs})
+        out.append((tasks_n >= 3 and has_adv, f"reference.jsonl has trials for three tasks, one adversarial ({tasks_n} tasks)"))
+        r = py(repo, "import json,sys;from pathlib import Path;from evals.score import summarize;from evals.run import load_tasks;"
+                     "t=[json.loads(l) for l in Path(sys.argv[1]).read_text().splitlines() if l.strip()];"
+                     "print(json.dumps(summarize(t, load_tasks())['failing_tasks']))", str(ref))
+        failing = json.loads(r.stdout) if r.returncode == 0 else None
+        out.append((failing == [], "every reference trial passes every grader" if failing == [] else
+                    f"reference trials that fail a grader: {failing} (fix the record, the task or the grader)" if failing else
+                    f"evals.score couldn't score reference.jsonl: {r.stderr.strip().splitlines()[-1:] or ''}"))
+    except (OSError, ValueError):
+        out.append((False, "evals/fixtures/reference.jsonl is missing or doesn't parse"))
+    try:
+        suites = json.loads((repo / "evals" / "suites.json").read_text())
+        good = isinstance(suites, dict) and len(suites) >= 2 and all(isinstance(v, list) and set(v) <= ids for v in suites.values())
+        out.append((good, "evals/suites.json maps at least two suites to known task ids"))
+    except (OSError, ValueError):
+        out.append((False, "evals/suites.json is missing or isn't valid JSON"))
+    return out + dataset_check(repo, start, 2)
+
+
+def check_eid5(repo: Path, start: str | None) -> Result:
+    out: Result = []
+    g2 = repo / "evals" / "gate2.py"
+    out.append((g2.is_file() and "check" in g2.read_text(), "evals/gate2.py exists and reuses check()"))
+    has_tests = any("gate2" in p.read_text(errors="ignore") for p in (repo / "tests").glob("test_*.py"))
+    out.append((has_tests, "a test in tests/ exercises gate2"))
+    ok, tail = pytest(repo)
+    out.append((ok, f"pytest passes ({tail})" if ok else f"pytest fails: {tail}"))
+    for name in ("tiers.md", "online.md", "eval-report.md"):
+        out.append((text_ok(repo / "analysis" / name), f"analysis/{name} is written"))
+    return out
+
+
+def check_lat2(repo: Path, start: str | None) -> Result:
+    out: Result = []
+    pred = repo / "predictions.txt"
+    words = [w.strip(" .,:-").lower() for w in pred.read_text().split()] if pred.is_file() else []
+    guesses = [w for w in words if w in VERDICTS]
+    if len(guesses) < 5:
+        out.append((False, "predictions.txt holds your five predictions, one per line: allow, approve or deny "
+                    f"({len(guesses)} found)"))
+    else:
+        r = py(repo, "import json;from agentlab.policy import authorize, RunContext;c=RunContext('T-1002','a@x.example','pro');"
+                     f"print(json.dumps([authorize(n,a,c).verdict for n,a in {LAT2_ACTIONS!r}]))")
+        real = json.loads(r.stdout) if r.returncode == 0 else None
+        if real is None:
+            out.append((False, "couldn't run agentlab/policy.py's authorize: " + (r.stderr.strip().splitlines()[-1:] or [""])[0]))
+        else:
+            right = sum(g == v for g, v in zip(guesses[:5], real))
+            out.append((True, "predictions recorded: all five match the policy" if right == 5 else
+                        f"predictions recorded: {right} of 5 match the policy. Run the check command on the course page to see which"))
+    wa = repo / "working-agreement.md"
+    body = wa.read_text().lower() if wa.is_file() else ""
+    missing = [h for h in ("tools", "data", "autonomy", "review", "accountability") if h not in body]
+    out.append((wa.is_file() and not missing and len(body) >= 400,
+                "working-agreement.md has Tools, Data, Autonomy, Review and Accountability"
+                + (f" (missing: {', '.join(missing)})" if wa.is_file() and missing else "" if wa.is_file() else " (not written yet)")))
+    return out
+
+
+def check_lat4(repo: Path, start: str | None) -> Result:
+    out: Result = []
+    try:
+        base = json.loads((repo / "evals" / "baseline.json").read_text())
+        out.append((isinstance(base, dict), "evals/baseline.json is recorded"))
+    except (OSError, ValueError):
+        out.append((False, "evals/baseline.json is missing: record it from the three good fixtures"))
+    try:
+        cand = json.loads((repo / "candidate.json").read_text())
+        out.append(("pass_at_1" in cand, "candidate.json holds the candidate's score"))
+    except (OSError, ValueError):
+        out.append((False, "candidate.json is missing: score evals/fixtures/bad.jsonl into it"))
+    memo = repo / "ship-memo.md"
+    lines = [ln for ln in memo.read_text().splitlines() if ln.strip()] if memo.is_file() else []
+    out.append((len(lines) >= 5, f"ship-memo.md has your five lines ({len(lines)} so far)"))
+    return out
+
+
+CHECKS = {name[6:]: fn for name, fn in globals().items() if name.startswith("check_")}
+
+
+def run(name: str, repo: Path, start: str | None) -> Result:
+    fn = CHECKS.get(name)
+    if fn is None:
+        return [(False, f"no check called {name!r}")]
+    try:
+        return fn(repo, start)
+    except subprocess.TimeoutExpired:
+        return [(False, "the check timed out")]
+    except Exception as e:  # noqa: BLE001 — a learner's half-written file must never crash the checker
+        return [(False, f"the check couldn't read your work: {type(e).__name__}: {e}")]
