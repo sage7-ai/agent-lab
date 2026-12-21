@@ -31,10 +31,39 @@ def py(repo: Path, code: str, *args: str, timeout: int = 300) -> subprocess.Comp
                           timeout=timeout)
 
 
+# Every test pytest ran in the last check, as {"name", "ok", "message"}: `lab check --json` reports them one per row.
+LAST_TESTS: list[dict] = []
+
+
+def _junit(path: Path) -> list[dict]:
+    import xml.etree.ElementTree as ET
+    out: list[dict] = []
+    try:
+        root = ET.parse(path).getroot()
+    except (OSError, ET.ParseError):
+        return out
+    for case in root.iter("testcase"):
+        bad = next((c for c in case if c.tag in ("failure", "error")), None)
+        skipped = next((c for c in case if c.tag == "skipped"), None)
+        if skipped is not None:
+            continue
+        cls = case.get("classname", "").rsplit(".", 1)[-1]
+        name = f"{cls}::{case.get('name', '')}" if cls else case.get("name", "")
+        msg = ""
+        if bad is not None:
+            msg = bad.get("message") or next(iter((bad.text or "").strip().splitlines()[-1:]), "")
+        out.append({"name": name, "ok": bad is None, "message": msg[:300]})
+    return out
+
+
 def pytest(repo: Path) -> tuple[bool, str]:
+    import tempfile
     env = {**os.environ, "PYTHONPATH": str(repo), "PYTHONDONTWRITEBYTECODE": "1"}
-    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"], cwd=repo, env=env,
-                       capture_output=True, text=True, timeout=600)
+    with tempfile.TemporaryDirectory() as tmp:
+        xml = Path(tmp) / "junit.xml"
+        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={xml}"],
+                           cwd=repo, env=env, capture_output=True, text=True, timeout=600)
+        LAST_TESTS[:] = _junit(xml)
     tail = [ln for ln in r.stdout.strip().splitlines() if ln.strip()][-1:] or ["no output"]
     return r.returncode == 0, tail[0]
 
