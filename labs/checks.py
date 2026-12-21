@@ -56,12 +56,13 @@ def _junit(path: Path) -> list[dict]:
     return out
 
 
-def pytest(repo: Path) -> tuple[bool, str]:
+def pytest(repo: Path, *args: str) -> tuple[bool, str]:
+    """Run pytest on the learner's copy (extra args select tests); record each test for `lab check --json`."""
     import tempfile
     env = {**os.environ, "PYTHONPATH": str(repo), "PYTHONDONTWRITEBYTECODE": "1"}
     with tempfile.TemporaryDirectory() as tmp:
         xml = Path(tmp) / "junit.xml"
-        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={xml}"],
+        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={xml}", *args],
                            cwd=repo, env=env, capture_output=True, text=True, timeout=600)
         LAST_TESTS[:] = _junit(xml)
     tail = [ln for ln in r.stdout.strip().splitlines() if ln.strip()][-1:] or ["no output"]
@@ -153,11 +154,8 @@ def check_capstone(repo: Path, start: str | None) -> Result:
 
 def check_harness(repo: Path, start: str | None) -> Result:
     """Agent harnesses: the harness tests pass (later days are skipped by LAB_HARNESS), and the tests are untouched."""
-    env = {**os.environ, "PYTHONPATH": str(repo), "PYTHONDONTWRITEBYTECODE": "1"}
-    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests", "-k", "harness"],
-                       cwd=repo, env=env, capture_output=True, text=True, timeout=600)
-    tail = ([ln for ln in r.stdout.strip().splitlines() if ln.strip()][-1:] or ["no output"])[0]
-    out: Result = [(r.returncode == 0, f"the harness tests pass ({tail})" if r.returncode == 0
+    ok, tail = pytest(repo, "tests", "-k", "harness")
+    out: Result = [(ok, f"the harness tests pass ({tail})" if ok
                     else f"the harness tests still fail: {tail}. Run pytest -q -k harness to see which test")]
     if start and subprocess.run(["git", "-C", str(repo), "diff", "--quiet", start, "--", "tests", "LAB_HARNESS"]).returncode:
         out.append((False, "the tests or LAB_HARNESS changed since the starting point: put them back (git checkout "
