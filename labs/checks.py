@@ -122,6 +122,20 @@ def check_capstone(repo: Path, start: str | None) -> Result:
     return out
 
 
+def check_harness(repo: Path, start: str | None) -> Result:
+    """Agent harnesses: the harness tests pass (later days are skipped by LAB_HARNESS), and the tests are untouched."""
+    env = {**os.environ, "PYTHONPATH": str(repo), "PYTHONDONTWRITEBYTECODE": "1"}
+    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests", "-k", "harness"],
+                       cwd=repo, env=env, capture_output=True, text=True, timeout=600)
+    tail = ([ln for ln in r.stdout.strip().splitlines() if ln.strip()][-1:] or ["no output"])[0]
+    out: Result = [(r.returncode == 0, f"the harness tests pass ({tail})" if r.returncode == 0
+                    else f"the harness tests still fail: {tail}. Run pytest -q -k harness to see which test")]
+    if start and subprocess.run(["git", "-C", str(repo), "diff", "--quiet", start, "--", "tests", "LAB_HARNESS"]).returncode:
+        out.append((False, "the tests or LAB_HARNESS changed since the starting point: put them back (git checkout "
+                    f"{start[:7]} -- tests LAB_HARNESS) so the check means something"))
+    return out
+
+
 def check_eid1(repo: Path, start: str | None) -> Result:
     ok, rows, why = csv_rows(repo / "analysis" / "notes.csv", ["task_id", "trial", "first_failure", "note"])
     out: Result = [(ok and len(rows) >= 5, why or f"analysis/notes.csv has a row per record ({len(rows)} rows)")]
