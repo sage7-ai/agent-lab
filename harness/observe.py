@@ -41,23 +41,8 @@ class Tracer:
     @contextmanager
     def span(self, name: str, attrs: dict[str, Any] | None = None):
         """Open a span as a child of the current one; close it on exit, marking it as an error if the block raised."""
-        # >>> lab harness=7
-        s = Span(name, len(self.spans) + 1, self._stack[-1].span_id if self._stack else None, dict(attrs or {}),
-                 time.time())
-        self.spans.append(s)
-        self._stack.append(s)
-        try:
-            yield s
-        except BaseException as e:
-            s.status = "error"
-            s.attrs.setdefault("error.type", type(e).__name__)
-            raise
-        finally:
-            s.end = time.time()
-            self._stack.pop()
-        # === stub
-        # yield Span(name, 0, None, dict(attrs or {}))   # Day 7 lab: nothing is recorded, nothing is linked
-        # <<< lab
+        # TODO(Day 7 lab)
+        yield Span(name, 0, None, dict(attrs or {}))   # Day 7 lab: nothing is recorded, nothing is linked
 
     def children(self, span: Span) -> list[Span]:
         return [s for s in self.spans if s.parent_id == span.span_id]
@@ -91,23 +76,5 @@ def run_suite(make_run: Callable[[EvalTask, int], Any], tasks: list[EvalTask], t
     make_run(task, trial) builds a fresh harness and environment, runs the task, and returns what grade() needs.
     A run that raises counts as a failed trial (and is recorded), it does not stop the suite.
     """
-    # >>> lab harness=7
-    per_task: dict[str, list[bool]] = {}
-    errors: list[str] = []
-    for task in tasks:
-        outcomes = []
-        for trial in range(trials):
-            try:
-                outcomes.append(bool(task.grade(make_run(task, trial))))
-            except Exception as e:
-                outcomes.append(False)
-                errors.append(f"{task.id} trial {trial}: {type(e).__name__}: {e}")
-        per_task[task.id] = outcomes
-    n = len(tasks) or 1
-    first = sum(sum(o) / len(o) for o in per_task.values() if o) / n   # mean per-trial success: pass@1
-    every = sum(pass_hat_k(o) for o in per_task.values()) / n
-    return {"tasks": len(tasks), "trials": trials, "pass@1": round(first, 4), f"pass^{trials}": round(every, 4),
-            "per_task": per_task, "errors": errors}
-    # === stub
-    # raise NotImplementedError("Day 7 lab: run each task several times and report pass@1 and pass^k")
-    # <<< lab
+    # TODO(Day 7 lab)
+    raise NotImplementedError("Day 7 lab: run each task several times and report pass@1 and pass^k")

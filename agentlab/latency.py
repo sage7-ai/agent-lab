@@ -11,15 +11,11 @@ import time
 
 def percentile(values: list[float], p: float) -> float:
     """Nearest-rank percentile, p in (0, 100]."""
-    # >>> lab day=5
     if not values:
         raise ValueError("no values")
     ordered = sorted(values)
     rank = max(1, math.ceil(p / 100 * len(ordered)))
     return ordered[rank - 1]
-    # === stub
-    # raise NotImplementedError("Day 5 lab: nearest-rank percentile")
-    # <<< lab
 
 
 def summarize(samples: list[dict]) -> dict:
