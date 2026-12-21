@@ -210,10 +210,13 @@ def cmd_moment(repo: Path, rest: list[str]) -> int:
         else:
             print(f"\n  {BOLD}Live, on {lv['model']}:{OFF} naive draft {lv['before']['passed']}/{lv['before']['of']}, "
                   f"yours {lv['yours']['passed']}/{lv['yours']['of']}   "
-                  f"{DIM}{lv['calls']} calls, {lv['input_tokens']:,} in / {lv['output_tokens']:,} out, ${lv['cost_usd']:.4f}{OFF}")
+                  f"{DIM}{lv['calls']} calls{', ' + str(lv['parallel_turns']) + ' with parallel tool calls' if lv.get('parallel_turns') else ''}, "
+                  f"{lv['input_tokens']:,} in / {lv['output_tokens']:,} out, ${lv['cost_usd']:.4f}{OFF}")
             for k in ("before", "yours"):
                 for n in lv[k]["notes"]:
                     print(f"  {DIM}{names[k]}: {n}{OFF}")
+            if lv.get("note"):
+                print(f"  {DIM}{lv['note']}{OFF}")
     print(f"\n  {card['verdict']}")
     print(f"  {DIM}Built: {card['built']}{OFF}")
     print(f"  {DIM}Card saved to .lab-out/card-{slug}.json{OFF}\n")
