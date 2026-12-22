@@ -40,7 +40,7 @@ def test_policy_predictions_are_scored(tmp_path):
     shutil.copytree(ROOT, work, ignore=shutil.ignore_patterns(".git", ".venv", "runs", "__pycache__", ".pytest_cache"))
     (work / "predictions.txt").write_text("allow\nallow\napprove\ndeny\ndeny\n")
     results = checks.check_lat2(work, None)
-    assert results[0] == (True, "predictions recorded: all five match the policy")
+    assert results[0] == (True, "predictions.txt holds your five predictions (all five match the policy)")
     assert results[1][0] is False   # no working agreement yet
 
 
@@ -66,7 +66,7 @@ def test_check_json_reports_checks_and_needs_a_lab(tmp_path, capsys, monkeypatch
     code = lab.cmd_check_json(work)
     out = json.loads(capsys.readouterr().out)
     assert out["lab"] == "leading-ai-teams/2" and out["label"].endswith("Day 2")
-    assert out["checks"][0] == {"ok": True, "msg": "predictions recorded: all five match the policy"}
+    assert out["checks"][0] == {"ok": True, "msg": "predictions.txt holds your five predictions (all five match the policy)", "todo": False}
     assert code == (0 if out["passed"] else 1) and out["tests"] == []
 
 
