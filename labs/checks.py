@@ -110,16 +110,16 @@ def dataset_check(repo: Path, start: str | None, grew_by: int) -> Result:
     try:
         tasks = jsonl(path)
     except (OSError, ValueError) as e:
-        return [(False, f"evals/dataset.jsonl doesn't parse: {e}")]
+        return [(False, f"evals/dataset.jsonl parses as JSON lines (it doesn't yet: {e})")]
     bad = [t.get("id", "?") for t in tasks if not {"id", "kind", "ticket", "expect"} <= t.keys()
            or not {"id", "from", "subject", "body"} <= (t.get("ticket") or {}).keys()]
     ids = [t.get("id") for t in tasks]
-    out.append((not bad, "every task has id, kind, ticket (id, from, subject, body) and expect"
+    out.append((not bad, "Every task has id, kind, ticket (id, from, subject, body) and expect"
                 + (f": fix {', '.join(map(str, bad[:5]))}" if bad else "")))
-    out.append((len(ids) == len(set(ids)), "task ids are unique"))
+    out.append((len(ids) == len(set(ids)), "Task ids are unique"))
     before = at_start(repo, start, "evals/dataset.jsonl")
     n0 = len([ln for ln in before.splitlines() if ln.strip()]) if before is not None else 30
-    out.append((len(tasks) - n0 >= grew_by, f"at least {grew_by} new tasks in evals/dataset.jsonl ({len(tasks) - n0} so far)"))
+    out.append((len(tasks) - n0 >= grew_by, f"At least {grew_by} new tasks are in evals/dataset.jsonl ({len(tasks) - n0} so far)"))
     return out
 
 
@@ -127,10 +127,10 @@ def dataset_check(repo: Path, start: str | None, grew_by: int) -> Result:
 
 def check_tests(repo: Path, start: str | None) -> Result:
     ok, tail = pytest(repo)
-    out: Result = [(ok, f"pytest passes ({tail})" if ok else f"pytest still fails: {tail}. Run pytest -q to see which test")]
+    out: Result = [(ok, f"pytest passes ({tail})" if ok else f"pytest passes (now: {tail}; run pytest -q to see which test)")]
     if start and subprocess.run(["git", "-C", str(repo), "diff", "--quiet", start, "--", "tests", "LAB_DAY"]).returncode:
-        out.append((False, "the tests or LAB_DAY changed since the starting point: put them back (git checkout "
-                    f"{start[:7]} -- tests LAB_DAY) so the check means something"))
+        out.append((False, "The tests and LAB_DAY are unchanged since the starting point (put them back with git "
+                    f"checkout {start[:7]} -- tests LAB_DAY, so the check means something)"))
     return out
 
 
@@ -141,31 +141,31 @@ def check_capstone(repo: Path, start: str | None) -> Result:
         json.loads(inv.read_text())
         out.append((True, "data/invoices.json is valid JSON"))
     except (OSError, ValueError):
-        out.append((False, "data/invoices.json is missing or isn't valid JSON"))
+        out.append((False, "data/invoices.json is valid JSON (it's missing or doesn't parse yet)"))
     tools = (repo / "agentlab" / "tools.py").read_text()
     out.append(("lookup_invoice" in tools, "agentlab/tools.py defines lookup_invoice"))
     out.append(("lookup_invoice" in (repo / "agentlab" / "policy.py").read_text(), "agentlab/policy.py has a rule for lookup_invoice"))
     before = at_start(repo, start, "evals/dataset.jsonl") or ""
     count = lambda s: sum(1 for ln in s.splitlines() if "invoice" in ln.lower())  # noqa: E731
     new = count((repo / "evals" / "dataset.jsonl").read_text()) - count(before)
-    out.append((new >= 6, f"at least six new invoice tasks in evals/dataset.jsonl ({max(new, 0)} so far)"))
+    out.append((new >= 6, f"At least six new invoice tasks are in evals/dataset.jsonl ({max(new, 0)} so far)"))
     return out
 
 
 def check_harness(repo: Path, start: str | None) -> Result:
     """Agent harnesses: the harness tests pass (later days are skipped by LAB_HARNESS), and the tests are untouched."""
     ok, tail = pytest(repo, "tests", "-k", "harness")
-    out: Result = [(ok, f"the harness tests pass ({tail})" if ok
-                    else f"the harness tests still fail: {tail}. Run pytest -q -k harness to see which test")]
+    out: Result = [(ok, f"The harness tests pass ({tail})" if ok
+                    else f"The harness tests pass (now: {tail}; run pytest -q -k harness to see which test)")]
     if start and subprocess.run(["git", "-C", str(repo), "diff", "--quiet", start, "--", "tests", "LAB_HARNESS"]).returncode:
-        out.append((False, "the tests or LAB_HARNESS changed since the starting point: put them back (git checkout "
-                    f"{start[:7]} -- tests LAB_HARNESS) so the check means something"))
+        out.append((False, "The tests and LAB_HARNESS are unchanged since the starting point (put them back with git "
+                    f"checkout {start[:7]} -- tests LAB_HARNESS, so the check means something)"))
     return out
 
 
 def check_eid1(repo: Path, start: str | None) -> Result:
     ok, rows, why = csv_rows(repo / "analysis" / "notes.csv", ["task_id", "trial", "first_failure", "note"])
-    out: Result = [(ok and len(rows) >= 5, why or f"analysis/notes.csv has a row per record ({len(rows)} rows)")]
+    out: Result = [(ok and len(rows) >= 5, "analysis/notes.csv has a row per record" + (f" ({why})" if why else f" ({len(rows)} rows)"))]
     tax = repo / "analysis" / "taxonomy.md"
     modes = sum(1 for ln in tax.read_text().splitlines() if ln.lstrip().startswith(("#", "- ", "* ", "1", "2", "3"))) if tax.is_file() else 0
     out.append((text_ok(tax) and modes >= 3, "analysis/taxonomy.md names at least three failure modes"))
@@ -176,14 +176,15 @@ def check_eid2(repo: Path, start: str | None) -> Result:
     ok, rows, why = csv_rows(repo / "analysis" / "labels.csv", ["task_id", "trial", "label", "reason"])
     bad = [r for r in rows if r["label"].lower() not in ("pass", "fail")]
     out: Result = [(ok and len(rows) >= 10 and not bad,
-                    why or (f"labels are pass or fail ({len(bad)} aren't)" if bad else f"analysis/labels.csv has your labels ({len(rows)}; aim for all 60)"))]
+                    "analysis/labels.csv labels the trials pass or fail, in your own judgement"
+                    + (f" ({why})" if why else f" ({len(bad)} labels aren't pass or fail)" if bad else f" ({len(rows)} so far; aim for all 60)"))]
     jc = repo / "analysis" / "judge_check.py"
     try:
         compile(jc.read_text(), str(jc), "exec")
-        out.append((True, "analysis/judge_check.py compiles"))
+        out.append((True, "analysis/judge_check.py measures the judge against your labels, and compiles"))
     except (SyntaxError, OSError, ValueError):
-        out.append((False, "analysis/judge_check.py is missing or doesn't compile"))
-    out.append((changed_since_start(repo, start, "evals/judge.py"), "you reworded the criterion in evals/judge.py"))
+        out.append((False, "analysis/judge_check.py measures the judge against your labels, and compiles (it's missing or doesn't compile yet)"))
+    out.append((changed_since_start(repo, start, "evals/judge.py"), "The criterion in evals/judge.py is reworded so the judge agrees with your labels"))
     return out
 
 
@@ -199,7 +200,7 @@ def check_eid3(repo: Path, start: str | None) -> Result:
         src = stats.read_text().lower()
         out.append(("paired" in src or "diff" in src, "analysis/stats.py has the paired comparison"))
     else:
-        out.append((False, "analysis/stats.py is missing"))
+        out.append((False, "analysis/stats.py runs on evals/fixtures/good-1.jsonl and prints numbers (it doesn't exist yet)"))
     v1, v2 = repo / "prompts/triage/v1.md", repo / "prompts/triage/v2.md"
     out.append((v2.is_file() and v1.is_file() and v1.read_text() != v2.read_text(), "prompts/triage/v2.md exists and differs from v1"))
     return out
@@ -212,7 +213,7 @@ def check_eid4(repo: Path, start: str | None) -> Result:
     ok, rows, why = csv_rows(repo / "analysis" / "audit.csv", ["task_id", "kind"])
     covered = {r["task_id"] for r in rows}
     n0 = 30
-    out: Result = [(ok and len(covered & ids) >= n0, why or f"analysis/audit.csv covers the tasks ({len(covered & ids)} of {len(ids)})")]
+    out: Result = [(ok and len(covered & ids) >= n0, "analysis/audit.csv covers every task" + (f" ({why})" if why else f" ({len(covered & ids)} of {len(ids)})"))]
     ref = repo / "evals" / "fixtures" / "reference.jsonl"
     try:
         recs = jsonl(ref)
@@ -223,17 +224,17 @@ def check_eid4(repo: Path, start: str | None) -> Result:
                      "t=[json.loads(l) for l in Path(sys.argv[1]).read_text().splitlines() if l.strip()];"
                      "print(json.dumps(summarize(t, load_tasks())['failing_tasks']))", str(ref))
         failing = json.loads(r.stdout) if r.returncode == 0 else None
-        out.append((failing == [], "every reference trial passes every grader" if failing == [] else
-                    f"reference trials that fail a grader: {failing} (fix the record, the task or the grader)" if failing else
-                    f"evals.score couldn't score reference.jsonl: {r.stderr.strip().splitlines()[-1:] or ''}"))
+        out.append((failing == [], "Every reference trial passes every grader" + ("" if failing == [] else
+                    f" (these fail one: {failing}; fix the record, the task or the grader)" if failing else
+                    f" (evals.score couldn't score reference.jsonl: {r.stderr.strip().splitlines()[-1:] or ''})")))
     except (OSError, ValueError):
-        out.append((False, "evals/fixtures/reference.jsonl is missing or doesn't parse"))
+        out.append((False, "evals/fixtures/reference.jsonl holds reference trials (it's missing or doesn't parse yet)"))
     try:
         suites = json.loads((repo / "evals" / "suites.json").read_text())
         good = isinstance(suites, dict) and len(suites) >= 2 and all(isinstance(v, list) and set(v) <= ids for v in suites.values())
         out.append((good, "evals/suites.json maps at least two suites to known task ids"))
     except (OSError, ValueError):
-        out.append((False, "evals/suites.json is missing or isn't valid JSON"))
+        out.append((False, "evals/suites.json maps at least two suites to known task ids (it's missing or isn't valid JSON yet)"))
     return out + dataset_check(repo, start, 2)
 
 
@@ -242,9 +243,9 @@ def check_eid5(repo: Path, start: str | None) -> Result:
     g2 = repo / "evals" / "gate2.py"
     out.append((g2.is_file() and "check" in g2.read_text(), "evals/gate2.py exists and reuses check()"))
     has_tests = any("gate2" in p.read_text(errors="ignore") for p in (repo / "tests").glob("test_*.py"))
-    out.append((has_tests, "a test in tests/ exercises gate2"))
+    out.append((has_tests, "A test in tests/ exercises gate2"))
     ok, tail = pytest(repo)
-    out.append((ok, f"pytest passes ({tail})" if ok else f"pytest fails: {tail}"))
+    out.append((ok, f"pytest passes ({tail})" if ok else f"pytest passes (now: {tail})"))
     for name in ("tiers.md", "online.md", "eval-report.md"):
         out.append((text_ok(repo / "analysis" / name), f"analysis/{name} is written"))
     return out
@@ -257,17 +258,17 @@ def check_lat2(repo: Path, start: str | None) -> Result:
     guesses = [w for w in words if w in VERDICTS]
     if len(guesses) < 5:
         out.append((False, "predictions.txt holds your five predictions, one per line: allow, approve or deny "
-                    f"({len(guesses)} found)"))
+                    f"({len(guesses)} so far)"))
     else:
         r = py(repo, "import json;from agentlab.policy import authorize, RunContext;c=RunContext('T-1002','a@x.example','pro');"
                      f"print(json.dumps([authorize(n,a,c).verdict for n,a in {LAT2_ACTIONS!r}]))")
         real = json.loads(r.stdout) if r.returncode == 0 else None
         if real is None:
-            out.append((False, "couldn't run agentlab/policy.py's authorize: " + (r.stderr.strip().splitlines()[-1:] or [""])[0]))
+            out.append((False, "agentlab/policy.py's authorize runs (it fails: " + (r.stderr.strip().splitlines()[-1:] or [""])[0] + ")"))
         else:
             right = sum(g == v for g, v in zip(guesses[:5], real))
-            out.append((True, "predictions recorded: all five match the policy" if right == 5 else
-                        f"predictions recorded: {right} of 5 match the policy. Run the check command on the course page to see which"))
+            out.append((True, "predictions.txt holds your five predictions" + (" (all five match the policy)" if right == 5 else
+                        f" ({right} of 5 match the policy; run lab moment to see which)")))
     wa = repo / "working-agreement.md"
     body = wa.read_text().lower() if wa.is_file() else ""
     missing = [h for h in ("tools", "data", "autonomy", "review", "accountability") if h not in body]
@@ -283,12 +284,12 @@ def check_lat4(repo: Path, start: str | None) -> Result:
         base = json.loads((repo / "evals" / "baseline.json").read_text())
         out.append((isinstance(base, dict), "evals/baseline.json is recorded"))
     except (OSError, ValueError):
-        out.append((False, "evals/baseline.json is missing: record it from the three good fixtures"))
+        out.append((False, "evals/baseline.json is recorded from the three good fixtures"))
     try:
         cand = json.loads((repo / "candidate.json").read_text())
         out.append(("pass_at_1" in cand, "candidate.json holds the candidate's score"))
     except (OSError, ValueError):
-        out.append((False, "candidate.json is missing: score evals/fixtures/bad.jsonl into it"))
+        out.append((False, "candidate.json holds the candidate's score, from evals/fixtures/bad.jsonl"))
     memo = repo / "ship-memo.md"
     lines = [ln for ln in memo.read_text().splitlines() if ln.strip()] if memo.is_file() else []
     out.append((len(lines) >= 5, f"ship-memo.md has your five lines ({len(lines)} so far)"))
@@ -305,6 +306,6 @@ def run(name: str, repo: Path, start: str | None) -> Result:
     try:
         return fn(repo, start)
     except subprocess.TimeoutExpired:
-        return [(False, "the check timed out")]
+        return [(False, "The check finishes within its time limit (it timed out)")]
     except Exception as e:  # noqa: BLE001 — a learner's half-written file must never crash the checker
-        return [(False, f"the check couldn't read your work: {type(e).__name__}: {e}")]
+        return [(False, f"The check can read your work (it couldn't: {type(e).__name__}: {e})")]
