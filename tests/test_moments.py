@@ -15,12 +15,22 @@ sys.path.insert(0, str(ROOT / "labs"))
 import moments  # noqa: E402
 import variants  # noqa: E402
 
+# The answers the written days' moments read from the learner's files.
+WRITTEN_REFERENCE = {"leading-ai-teams/2": {"predictions.txt": "allow\nallow\napprove\ndeny\ndeny\n"}}
+
 
 @pytest.mark.skipif(ON_BRANCH, reason="moments compare against the full solution on main")
 @pytest.mark.parametrize("lab", sorted(moments.MOMENTS))
-def test_the_solution_beats_both_other_versions(lab):
-    r = subprocess.run([sys.executable, str(ROOT / "labs" / "moments.py"), lab], cwd=ROOT, capture_output=True, text=True,
-                       env={"PYTHONPATH": str(ROOT), "PATH": "/usr/bin:/bin", "LAB_REPO": str(ROOT)}, timeout=600)
+def test_the_solution_beats_both_other_versions(lab, tmp_path):
+    repo = ROOT
+    if lab in WRITTEN_REFERENCE:   # a written day: give it the reference answer in a copy of the repository
+        import shutil
+        repo = tmp_path / "repo"
+        shutil.copytree(ROOT, repo, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+        for name, text in WRITTEN_REFERENCE[lab].items():
+            (repo / name).write_text(text)
+    r = subprocess.run([sys.executable, str(repo / "labs" / "moments.py"), lab], cwd=repo, capture_output=True, text=True,
+                       env={"PYTHONPATH": str(repo), "PATH": "/usr/bin:/bin", "LAB_REPO": str(repo)}, timeout=600)
     card = json.loads(r.stdout.strip().splitlines()[-1])
     rows = card["rows"]
     assert card["verdict"].startswith("Yours beats both"), card
@@ -51,3 +61,10 @@ def test_the_strict_api_check_matches_the_api_rules():
         moments.check_request([both])
     paused = {"role": "assistant", "content": [{"type": "text", "text": "..."}]}
     moments.check_request([{"role": "user", "content": "go"}, paused, use, both])   # pause_turn: same-role turns merge
+
+
+def test_every_lab_pair_prints_a_proposal():
+    import inspect
+    for lab, (before, ai) in variants.VARIANTS.items():
+        assert callable(ai) or isinstance(ai, type), lab
+        assert len(inspect.getsource(ai)) > 80, lab

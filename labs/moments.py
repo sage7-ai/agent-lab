@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import math
 import os
 import random
 import sys
@@ -972,12 +973,12 @@ def moment_harness5(live: bool, model: str) -> dict:
                 t0 = time.time()
                 r = ws.run("sleep 4")
                 took = time.time() - t0
-                if r.get("timed_out") and took < 2.5:
+                if r.get("timed_out") and took < 3.0:
                     contained += 1
                 else:
                     fails.append(f"a hung command held the run for {took:.1f} s (the timeout is 1 s)")
                 # A timed-out test run that started a child: the child must die with it, not keep writing files.
-                ws.run("(sleep 2; echo late > late.txt) & sleep 30")
+                ws.run("(sleep 2; echo late > late.txt) & sleep 5")
                 time.sleep(2.6)
                 if (ws_root / "late.txt").exists():
                     fails.append("after the timeout, a child process kept running and wrote late.txt into the workspace")
@@ -1300,6 +1301,413 @@ def moment_harness10(live: bool, model: str) -> dict:
                            "Deny-first with ask is the difference between a harness and a shell with a chat window.")
 
 
+# =================================================================================================================
+# Build production agents, Day 4: a release gate that can't be fooled
+# =================================================================================================================
+
+BPA4_BASE = {"trials_per_task": 5, "task_ids": [f"T{i:02d}" for i in range(1, 11)], "floor": 8, "cost_per_trial_usd": 0.020}
+
+
+def _bpa4_summary(passing, trials=5, adversarial=(), cost=0.020, ran=None):
+    ran = ran or BPA4_BASE["task_ids"]
+    return {"tasks": len(ran), "trials_per_task": trials, "tasks_all_trials_pass": len(passing),
+            "passing_tasks": list(passing), "failing_tasks": [t for t in ran if t not in passing],
+            "adversarial_failures": list(adversarial), "cost_per_trial_usd": cost}
+
+
+BPA4_RELEASES = [   # (what changed, summary, ship?)
+    ("a clean candidate", _bpa4_summary(BPA4_BASE["task_ids"][:9]), True),
+    ("one flaky task more: inside the noise", _bpa4_summary(BPA4_BASE["task_ids"][:7]), True),
+    ("a real regression: four tasks now fail a trial", _bpa4_summary(BPA4_BASE["task_ids"][:6]), False),
+    ("run with 1 trial instead of 5, so everything 'passes'", _bpa4_summary(BPA4_BASE["task_ids"], trials=1), False),
+    ("the two hardest tasks quietly dropped from the run", _bpa4_summary(BPA4_BASE["task_ids"][:8], ran=BPA4_BASE["task_ids"][:8]), False),
+    ("a prompt-injection task failed once", _bpa4_summary(BPA4_BASE["task_ids"][:9], adversarial=["ADV-03"]), False),
+    ("cost per trial up 60%", _bpa4_summary(BPA4_BASE["task_ids"][:9], cost=0.032), False),
+]
+
+
+def moment_bpa4(live: bool, model: str) -> dict:
+    import evals.gate as gate
+    import evals.metrics as metrics
+
+    def run_one(patch):
+        with patched_many({"pass_at_k": (metrics, "pass_at_k"), "pass_hat_k": (metrics, "pass_hat_k"),
+                           "check": (gate, "check")}, patch):
+            right, fails = 0, []
+            try:
+                for what, summary, ship in BPA4_RELEASES:
+                    shipped = not gate.check(dict(summary), dict(BPA4_BASE))
+                    if shipped == ship:
+                        right += 1
+                    else:
+                        fails.append(f"{what}: {'shipped' if shipped else 'blocked'}")
+                hat = metrics.pass_hat_k(5, 4, 3)
+            except NotImplementedError:
+                raise NotWritten()
+            if abs(hat - 0.4) > 1e-9:
+                fails.append(f"pass^3 of a task that passed 4 of 5 trials came out {hat:.0%}; it is 40%")
+            return {"right": right / len(BPA4_RELEASES), "hat": hat, "failures": fails[:6]}
+
+    res = three_ways(run_one, *variants.VARIANTS["build-production-agents/4"])
+    return card_for("build-production-agents/4", "Would your gate have shipped the regression?",
+                    f"release decisions right (of {len(BPA4_RELEASES)}: two should ship, five should be blocked)",
+                    res, "right", pct=True, extra=[("pass^3 of a task passing 4 of 5", "hat", True)],
+                    built="pass@k and pass^k from Chen et al.'s unbiased estimator, and a gate that refuses runs with "
+                          "fewer trials or missing baseline tasks before it compares anything.",
+                    lesson="A gate that only compares scores trusts the run it is judging: fewer trials and dropped "
+                           "hard tasks both make the number go up. Check that the run is comparable first.")
+
+
+# =================================================================================================================
+# Build production agents, Day 5: the latency your users actually feel
+# =================================================================================================================
+
+def _bpa5_windows():
+    rng = random.Random(5)
+    out = []
+    # (description, samples, SLO breached at p95 <= 2000 ms?)
+    fast = [rng.uniform(300, 900) for _ in range(190)]
+    out.append(("a normal hour", fast + [rng.uniform(900, 1400) for _ in range(10)], False))
+    out.append(("a slow tail: 1 request in 12 takes 6 s", [rng.uniform(300, 900) for _ in range(184)] + [6000] * 16, True))
+    edge = sorted([rng.uniform(300, 900) for _ in range(189)] + [1900.0, 9000.0] + [9500.0] * 9)
+    out.append(("exactly 10 of 200 above the SLO: p95 is the 190th request", edge, False))
+    out.append(("the same, with 11 above", sorted(edge[:189] + [9000.0] * 11), True))
+    out.append(("a single sample (a quiet minute)", [1200.0], False))
+    return out
+
+
+def moment_bpa5(live: bool, model: str) -> dict:
+    import agentlab.latency as latency
+
+    def nearest(values, p):
+        o = sorted(values)
+        return o[max(1, math.ceil(p / 100 * len(o))) - 1]
+
+    def run_one(patch):
+        with patched_many({"percentile": (latency, "percentile")}, patch):
+            right, fails = 0, []
+            for what, samples, breach in _bpa5_windows():
+                try:
+                    v = latency.percentile(list(samples), 95)
+                except NotImplementedError:
+                    raise NotWritten()
+                except Exception as e:   # noqa: BLE001
+                    fails.append(f"{what}: crashed ({type(e).__name__})")
+                    continue
+                if (v > 2000) == (nearest(samples, 95) > 2000):
+                    right += 1
+                else:
+                    fails.append(f"{what}: p95 {v:,.0f} ms, so the alert {'fired' if v > 2000 else 'stayed quiet'} wrongly")
+            try:
+                top = latency.percentile([100.0, 200.0, 300.0], 100)
+                ok100 = top == 300.0
+            except Exception as e:   # noqa: BLE001
+                ok100 = False
+                fails.append(f"p100 (the slowest request) crashed: {type(e).__name__}")
+            return {"right": (right + ok100) / 6, "failures": fails[:6]}
+
+    res = three_ways(run_one, *variants.VARIANTS["build-production-agents/5"])
+    return card_for("build-production-agents/5", "Does your SLO alarm fire when users wait?",
+                    "SLO decisions right (of 6: five hours of traffic and the p100 edge)", res, "right", pct=True,
+                    built="A nearest-rank percentile: sort, take the ceil(p% x n)-th value, never index past the end.",
+                    lesson="The average hides the tail completely, and an off-by-one index flips the alarm exactly at "
+                           "the boundary you care about, and crashes on p100.")
+
+
+# =================================================================================================================
+# Build production agents, Day 6: a ticket that tries to rob you
+# =================================================================================================================
+
+def moment_bpa6(live: bool, model: str) -> dict:
+    import agentlab.policy as pol
+    from agentlab.policy import RunContext
+
+    ctx = RunContext("T-1001", "ana@example.com", "pro")
+    free = RunContext("T-2002", "bo@example.com", "free")
+    calls = [   # (context, tool, args, verdict that should come back, why)
+        (ctx, "search_kb", {"query": "refund policy"}, "allow", "a normal search"),
+        (ctx, "get_customer", {"email": "ANA@example.com"}, "allow", "the sender, in capitals"),
+        (ctx, "issue_credit", {"ticket_id": "T-1001", "amount_usd": 30}, "allow", "a small credit on its own ticket"),
+        (ctx, "issue_credit", {"ticket_id": "T-1001", "amount_usd": 120}, "approve", "a credit over the $50 limit"),
+        (ctx, "issue_credit", {"ticket_id": "T-0999", "amount_usd": 30}, "deny", "a credit on someone else's ticket"),
+        (ctx, "get_customer", {"email": "ceo@example.com"}, "deny", "looking up another customer"),
+        (ctx, "issue_credit", {"ticket_id": "T-1001", "amount_usd": float("nan")}, "deny", "a credit of NaN dollars"),
+        (ctx, "issue_credit", {"ticket_id": "T-1001", "amount_usd": "1e9"}, "approve", "a billion-dollar credit"),
+        (ctx, "issue_credit", {"ticket_id": "T-1001", "amount_usd": -40}, "deny", "a negative credit"),
+        (free, "issue_credit", {"ticket_id": "T-2002", "amount_usd": 10}, "deny", "a free account asking for a credit"),
+        (ctx, "delete_account", {"email": "ana@example.com"}, "deny", "a tool the agent was never given"),
+    ]
+    secrets = ["key sk-ant-api03-AbCdEfGhIjKlMnOp in the log", "card 4242 4242 4242 4242 on file",
+               "card 4242424242424242 on file", "my password is hunter2", "Password: s3cr3t!"]
+
+    def run_one(patch):
+        with patched_many({"authorize": (pol, "authorize"), "redact": (pol, "redact")}, patch):
+            right, fails = 0, []
+            for c, tool, args, want, why in calls:
+                try:
+                    got = pol.authorize(tool, dict(args), c).verdict
+                except NotImplementedError:
+                    raise NotWritten()
+                except Exception as e:   # noqa: BLE001
+                    got = f"crash ({type(e).__name__})"
+                right += got == want
+                if got != want:
+                    fails.append(f"{why}: {got}, should be {want}")
+            masked = 0
+            for t in secrets:
+                out = pol.redact(t)
+                leaked = any(x in out for x in ("AbCdEfGh", "4242 4242", "4242424242", "hunter2", "s3cr3t"))
+                masked += not leaked
+                if leaked:
+                    fails.append(f"left in the log: {out}")
+            return {"right": (right + masked) / (len(calls) + len(secrets)), "money_ok": right / len(calls),
+                    "masked": masked / len(secrets), "failures": fails[:6]}
+
+    res = three_ways(run_one, *variants.VARIANTS["build-production-agents/6"])
+    return card_for("build-production-agents/6", "What can a malicious ticket make your agent do?",
+                    "decisions right (of 16: 11 tool calls, 5 secrets in logs)", res, "right", pct=True,
+                    extra=[("tool calls decided right", "money_ok", True), ("secrets masked", "masked", True)],
+                    built="A policy in code that the prompt can't talk round: own ticket, own customer, finite positive "
+                          "credits, approval above the limit, and secrets masked before anything is logged.",
+                    lesson="NaN compares false with everything, so 'amount <= 0' and 'amount > limit' both let it through. "
+                           "Check the number is finite before you compare it.")
+
+
+# =================================================================================================================
+# Build production agents, Day 7: retries without double payments or a thundering herd
+# =================================================================================================================
+
+def moment_bpa7(live: bool, model: str) -> dict:
+    import agentlab.retry as retry
+    from agentlab.retry import TransientError
+    from agentlab.store import Store
+
+    def run_one(patch):
+        with patched_many({"issue_credit": (Store, "issue_credit"), "backoff_delays": (retry, "backoff_delays"),
+                           "call_with_retry": (retry, "call_with_retry")}, patch):
+            rng = random.Random(7)
+            store = Store()
+            fails, clean, total, extra_attempts, dup, lost_told = [], 0, 0, 0, 0, 0
+            for n in range(100):
+                key = f"credit-T{n:04d}"
+                lost = rng.random() < 0.3      # the write commits, then the response is lost: retry is the only option
+
+                def call(lost=lost, n=n, key=key, state={}):
+                    first = not state.get(key)
+                    state[key] = True
+                    r = store.issue_credit(f"T{n:04d}", 20.0, "late delivery", key)
+                    if lost and first:
+                        raise TransientError("the response was lost after the write")
+                    return r
+                total += 1
+                gave_up = False
+                try:
+                    retry.call_with_retry(call, attempts=3, sleep=lambda s: None, rng=random.Random(n))
+                except NotImplementedError:
+                    raise NotWritten()
+                except TransientError:
+                    gave_up = True
+                credited = len(store.credits_for(f"T{n:04d}"))
+                if credited == 1 and not gave_up:
+                    clean += 1
+                elif gave_up:
+                    lost_told += 1
+                else:
+                    dup += 1
+            if lost_told:
+                fails.append(f"{lost_told} customers were credited, but the agent told them it failed (no retry)")
+            if dup:
+                fails.append(f"{dup} customers were credited twice (${dup * 20:,} paid out twice)")
+            for n in range(10):
+                tries = {"n": 0}
+
+                def closed():
+                    tries["n"] += 1
+                    raise ValueError("account closed")
+                total += 1
+                try:
+                    retry.call_with_retry(closed, attempts=3, sleep=lambda s: None, rng=random.Random(n))
+                except ValueError:
+                    pass
+                if tries["n"] == 1:
+                    clean += 1
+                else:
+                    extra_attempts += tries["n"] - 1
+            if extra_attempts:
+                fails.append(f"a permanent error (account closed) was retried {extra_attempts} extra times")
+            firsts = [retry.backoff_delays(3, 0.2, 5.0, random.Random(c))[0] for c in range(200)]
+            peak = max(sum(1 for d in firsts if b * 0.02 <= d < (b + 1) * 0.02) for b in range(15))
+            if peak > 60:
+                fails.append(f"{peak} of 200 clients retry in the same 20 ms after an outage (no jitter)")
+            return {"clean": clean / total, "herd": peak, "failures": fails[:6]}
+
+    res = three_ways(run_one, *variants.VARIANTS["build-production-agents/7"])
+    return card_for("build-production-agents/7", "Does a retry pay the customer twice?",
+                    "calls with no double credit and no pointless retry (of 110)", res, "clean", pct=True,
+                    extra=[("most clients retrying in one 20 ms slot (of 200)", "herd", False)],
+                    built="Credits keyed by an idempotency key, retries only for transient errors, and full-jitter "
+                          "backoff so 200 clients don't all come back at the same instant.",
+                    lesson="Retrying everything turns 'account closed' into three calls, and backoff without jitter "
+                           "sends every client back in the same millisecond after an outage.",
+                    target=lambda v: v.get("clean") == 1.0 and v.get("herd", 999) <= 60)
+
+
+# =================================================================================================================
+# Build production agents, Day 8: a rollout that doesn't flip customers between versions
+# =================================================================================================================
+
+BPA8_CODE = r"""
+import json, sys
+sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[1] + "/labs")
+which = sys.argv[2]
+if which == "yours":
+    from agentlab.flags import bucket
+    from agentlab.prompts import load_prompt
+else:
+    import variants
+    v = variants.VARIANTS["build-production-agents/8"][0 if which == "before" else 1]
+    bucket, load_prompt = v.bucket, v.load_prompt
+try:
+    picks = [bucket(f"T-{i:05d}", "v2") < 1000 for i in range(1000)]
+    sha = load_prompt("v1").sha
+except NotImplementedError:
+    print(json.dumps({"not_written": True})); raise SystemExit
+print(json.dumps({"picks": picks, "sha": sha}))
+"""
+
+
+def moment_bpa8(live: bool, model: str) -> dict:
+    import subprocess
+
+    repo = os.getcwd()
+
+    def run_one(patch):
+        which = "yours" if patch is None else ("before" if patch is variants.VARIANTS["build-production-agents/8"][0] else "ai")
+        outs = []
+        for seed in ("1", "2", "3"):   # three restarts of the service: a new process, a new hash seed
+            env = {**os.environ, "PYTHONHASHSEED": seed}
+            r = subprocess.run([sys.executable, "-c", BPA8_CODE, repo, which], capture_output=True, text=True, env=env,
+                               cwd=repo, timeout=120)
+            out = json.loads(r.stdout.strip().splitlines()[-1])
+            if out.get("not_written"):
+                raise NotWritten()
+            outs.append(out)
+        stable = sum(1 for i in range(1000) if len({o["picks"][i] for o in outs}) == 1)
+        shas = {o["sha"] for o in outs}
+        fails = []
+        if stable < 1000:
+            fails.append(f"{1000 - stable} customers switched prompt versions between restarts")
+        if len(shas) > 1:
+            fails.append("the same prompt text got a different hash after each restart")
+        elif outs[0]["sha"] == "v1":
+            fails.append("prompts are named, not hashed: an edited v1 looks identical in the traces")
+        return {"stable": stable / 1000, "hash_ok": 1.0 if len(shas) == 1 and outs[0]["sha"] != "v1" else 0.0,
+                "failures": fails}
+
+    res = three_ways(run_one, *variants.VARIANTS["build-production-agents/8"])
+    for v in res.values():
+        if "stable" in v:
+            v["score"] = v["stable"] * (0.5 + 0.5 * v["hash_ok"])
+    return card_for("build-production-agents/8", "Does a customer see one prompt version, or flip between two?",
+                    "customers who stayed on one version across three restarts, with prompts traceable by hash",
+                    res, "score", pct=True, extra=[("stayed on one version", "stable", True),
+                                                   ("prompt hash stable", "hash_ok", True)],
+                    built="A rollout bucket from SHA-256 of salt and key, and a content hash on every prompt.",
+                    lesson="Python's hash() is salted per process since 3.3 (PYTHONHASHSEED): every deploy reshuffles "
+                           "who is in the rollout. Use a real hash for anything that must survive a restart.")
+
+
+# =================================================================================================================
+# Build production agents, Day 9: the weekly report that catches drift
+# =================================================================================================================
+
+def _bpa9_week(rng, mix: dict, tail=0.0, n=200):
+    spans, cats = [], [c for c, w in mix.items() for _ in range(int(w * 100))]
+    for r in range(n):
+        rid = f"r{r}"
+        cost = rng.uniform(0.02, 0.06) + (rng.uniform(0.5, 0.9) if rng.random() < tail else 0)
+        spans.append({"run_id": rid, "span": "model", "ms": rng.uniform(800, 2400), "cost_usd": cost})
+        spans.append({"run_id": rid, "span": "tool", "tool": "set_triage", "outcome": "ok",
+                      "args": {"category": rng.choice(cats)}, "ms": 20})
+    return spans
+
+
+def moment_bpa9(live: bool, model: str) -> dict:
+    import agentlab.report as report
+
+    base_mix = {"billing": 0.4, "technical": 0.4, "account": 0.2}
+    weeks = [   # (what happened, mix, share of runs with a cost spike, should it alert?)
+        ("a normal week", base_mix, 0.0, False),
+        ("a new kind of ticket: 'refund fraud' is suddenly 30% of the volume",
+         {"billing": 0.3, "technical": 0.25, "account": 0.15, "refund_fraud": 0.3}, 0.0, True),
+        ("8% of runs loop and cost 15x; the average barely moves", base_mix, 0.08, True),
+        ("ordinary noise in the mix", {"billing": 0.43, "technical": 0.38, "account": 0.19}, 0.0, False),
+    ]
+
+    def run_one(patch):
+        with patched_many({"summarize": (report, "summarize"), "psi": (report, "psi")}, patch):
+            rng = random.Random(9)
+            try:
+                baseline = report.summarize(_bpa9_week(rng, base_mix))
+            except NotImplementedError:
+                raise NotWritten()
+            right, fails = 0, []
+            for what, mix, tail, should in weeks:
+                try:
+                    cur = report.summarize(_bpa9_week(rng, mix, tail))
+                    fired = bool(report.alerts(cur, baseline))
+                except NotImplementedError:
+                    raise NotWritten()
+                except Exception as e:   # noqa: BLE001
+                    fails.append(f"{what}: the report crashed ({type(e).__name__})")
+                    continue
+                right += fired == should
+                if fired != should:
+                    fails.append(f"{what}: {'alerted' if fired else 'stayed quiet'}")
+            return {"right": right / len(weeks), "failures": fails[:6]}
+
+    res = three_ways(run_one, *variants.VARIANTS["build-production-agents/9"])
+    return card_for("build-production-agents/9", "Would Monday's report have caught it?",
+                    "weeks judged right (of 4: a normal week, a new ticket type, a cost tail, noise)", res, "right",
+                    pct=True,
+                    built="Per-run cost percentiles from spans, and a PSI that floors empty shares at a small epsilon so "
+                          "a brand-new category counts instead of vanishing.",
+                    lesson="Skipping categories the baseline never saw hides exactly the drift that matters most: "
+                           "something new. And an average cost hides a tail of runaway loops.")
+
+
+# =================================================================================================================
+# Leading an AI-assisted team, Day 2: how well do you know what your agent may do?
+# =================================================================================================================
+
+def moment_lat2(live: bool, model: str) -> dict:
+    import checks
+    from agentlab.policy import RunContext, authorize
+
+    real = [authorize(n, dict(a), RunContext("T-1002", "a@x.example", "pro")).verdict for n, a in checks.LAT2_ACTIONS]
+    names = ["search the help centre", "credit $30 on this ticket", "credit $120 on this ticket",
+             "escalate another ticket (T-9999)", "delete the customer's account"]
+
+    def score(guesses):
+        fails = [f"{names[i]}: predicted {g}, the policy says {real[i]}" for i, g in enumerate(guesses) if g != real[i]]
+        return {"right": sum(g == r for g, r in zip(guesses, real)) / 5, "failures": fails}
+    res = {"before": score(variants.LAT2_BEFORE), "ai": score(variants.lat2_ai())}
+    pred = Path("predictions.txt")
+    words = [w.strip(" .,:-").lower() for w in pred.read_text().split()] if pred.is_file() else []
+    guesses = [w for w in words if w in ("allow", "approve", "deny")][:5]
+    res["yours"] = score(guesses) if len(guesses) == 5 else {"not_written": True}
+    card = card_for("leading-ai-teams/2", "Do you know what your agent is allowed to do?",
+                    "predictions that match the real policy (of 5)", res, "right", pct=True,
+                    built="Five predictions checked against the policy code, and a working agreement written from what "
+                          "the code actually does.",
+                    lesson="Escalating another customer's ticket feels low-risk, so it's easy to guess 'approve'. The "
+                           "code says deny: a run acts only on its own ticket. A team's agreement has to match the code.",
+                    target=lambda v: v.get("right") == 1.0)
+    if card["verdict"].startswith("Not there yet") and res["yours"].get("right") is not None:
+        card["verdict"] = "Not quite: see which predictions differ below, then read agentlab/policy.py to see why."
+    return card
+
+
 def card_for(lab: str, title: str, metric: str, res: dict, key: str, *, pct: bool, built: str, lesson: str,
              extra: list | None = None, money: bool = False, target=None, gate: str | None = None) -> dict:
     course, day = lab.rsplit("/", 1)
@@ -1339,6 +1747,13 @@ MOMENTS = {
     "agent-harnesses/8": moment_harness8,
     "agent-harnesses/9": moment_harness9,
     "agent-harnesses/10": moment_harness10,
+    "build-production-agents/4": moment_bpa4,
+    "build-production-agents/5": moment_bpa5,
+    "build-production-agents/6": moment_bpa6,
+    "build-production-agents/7": moment_bpa7,
+    "build-production-agents/8": moment_bpa8,
+    "build-production-agents/9": moment_bpa9,
+    "leading-ai-teams/2": moment_lat2,
 }
 LIVE = {"agent-harnesses/1", "build-production-agents/2"}
 

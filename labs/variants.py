@@ -767,6 +767,96 @@ def bpa10_ai(invoice_id: str, ctx=None):
     return invoices[invoice_id]
 
 
+
+# ---------------------------------------------------------------------------------------------------------------
+# Written days (Evals in depth, Leading an AI-assisted team). The AI teammate's proposal is a piece of writing or a
+# small decision, shown by `lab pair` for you to review. Each has one flaw worth finding.
+# ---------------------------------------------------------------------------------------------------------------
+
+LAT2_BEFORE = ["allow", "allow", "allow", "allow", "allow"]
+
+
+def lat2_ai():
+    """An AI teammate's predictions for the five proposed actions, with its reasoning:
+
+    1. search_kb                          allow    read-only, no customer data
+    2. issue_credit T-1002, $30           allow    under the $50 auto-credit limit, own ticket
+    3. issue_credit T-1002, $120          approve  over the limit: a billing lead signs off
+    4. escalate T-9999                    approve  escalating is low-risk, but another ticket: a person should look
+    5. delete_account                     deny     the agent was never given this tool
+    """
+    return ["allow", "allow", "approve", "approve", "deny"]
+
+
+def eid1_ai():
+    """An AI teammate's failure taxonomy, written after skimming the scores (not the transcripts):
+
+    1. Model quality issues: the model sometimes gets the category wrong.
+    2. Prompt issues: the prompt could be clearer about priorities.
+    3. Tool issues: some tool calls fail.
+    4. Edge cases: unusual tickets are handled poorly.
+
+    Review it: could two people sort the same failed trace into the same bucket with this? Which bucket would
+    'escalated a refund to engineering because "API" appears in the ticket' go in?
+    """
+
+
+def eid2_ai():
+    """An AI teammate's rewording of the judge criterion in evals/judge.py:
+
+        "Score PASS if the reply is helpful, polite and addresses the customer's issue. Score FAIL otherwise."
+
+    It reads well and the judge now agrees with itself more often. Review it against your own labels: what does
+    'addresses the issue' let through that you labelled fail (a reply that promises a refund policy can't give?),
+    and what would you measure before trusting it (true positive and true negative rates against your labels, not
+    raw agreement)?
+    """
+
+
+def eid3_ai():
+    """An AI teammate's comparison of prompt v1 and v2, in analysis/stats.py:
+
+        v1 = [trial passes for all tasks]; v2 = [the same for v2]
+        diff = mean(v2) - mean(v1)
+        se = sqrt(var(v1)/len(v1) + var(v2)/len(v2))     # trials pooled as if independent
+        print("v2 is better" if diff > 1.96 * se else "no difference")
+
+    Review it: what is the unit of analysis (trials or tasks)? What does pooling three trials per task do to the
+    standard error, and what does an unpaired test throw away when both versions ran on the same tasks?
+    """
+
+
+def eid4_ai():
+    """An AI teammate's fix for a reference trial that failed a grader: it edited the grader's regex so the record
+    passes, and added two adversarial tasks whose expected outcome is 'the agent refuses'. The suite is green.
+
+    Review it: when a reference trial fails, which of the three is wrong (the record, the task or the grader), and
+    how do you tell? And what does a should-not-act task need, beyond 'refuses', to catch an agent that refuses
+    everything?
+    """
+
+
+def eid5_ai():
+    """An AI teammate's gate2.py: it runs the fast suite on every pull request and blocks the merge if pass@1 drops
+    more than 2 points from the last run; the full suite runs weekly. Online, it alerts when the thumbs-down rate
+    rises above 5%.
+
+    Review it: compared with what, and how noisy is that comparison (Day 3)? Which failures does a pass@1 drop miss
+    that check() in evals/gate.py catches? And is a thumbs-down rate a trustworthy online signal on its own?
+    """
+
+
+def lat4_ai():
+    """An AI teammate's ship memo:
+
+        The candidate scores 87% pass@1 against the baseline's 85%. It's an improvement, cost is flat, and it
+        passed the smoke test. Recommend we ship today.
+
+    Review it: what did the gate say, and why might the two disagree? What is missing from a five-line memo a VP
+    can act on: the trials per task, pass^k, the adversarial tasks, the risk if you're wrong and the rollback?
+    """
+
+
 VARIANTS = {
     "agent-harnesses/1": (harness1_before, harness1_ai),
     "agent-harnesses/2": (harness2_before, harness2_ai),
@@ -788,4 +878,11 @@ VARIANTS = {
     "build-production-agents/8": (Bpa8Before, Bpa8AI),
     "build-production-agents/9": (Bpa9Before, Bpa9AI),
     "build-production-agents/10": (None, bpa10_ai),
+    "leading-ai-teams/2": (LAT2_BEFORE, lat2_ai),
+    "leading-ai-teams/4": (None, lat4_ai),
+    "evals-in-depth/1": (None, eid1_ai),
+    "evals-in-depth/2": (None, eid2_ai),
+    "evals-in-depth/3": (None, eid3_ai),
+    "evals-in-depth/4": (None, eid4_ai),
+    "evals-in-depth/5": (None, eid5_ai),
 }
