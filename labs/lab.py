@@ -135,8 +135,13 @@ def cmd_check(repo: Path) -> int:
     return 0 if passed else 1
 
 
-MOMENT_LABS = {"agent-harnesses/1", "agent-harnesses/2", "agent-harnesses/3",
-               "build-production-agents/1", "build-production-agents/2", "build-production-agents/3"}
+def _moment_labs() -> set[str]:
+    sys.path.insert(0, str(HERE))
+    import moments   # light: it imports your code only inside each moment
+    return set(moments.MOMENTS)
+
+
+MOMENT_LABS = _moment_labs()
 
 
 def save_out(repo: Path, name: str, data: dict) -> None:
