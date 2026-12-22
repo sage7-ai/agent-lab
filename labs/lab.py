@@ -100,9 +100,22 @@ def cmd_check_json(repo: Path) -> int:
     checks.LAST_TESTS.clear()
     results = checks.run(lab["check"], repo, m.get("start"))
     passed = all(ok for ok, _ in results)
-    print(json.dumps({"lab": m["id"], "label": label(m["id"]), "passed": passed,
-                      "checks": [{"ok": ok, "msg": msg} for ok, msg in results], "tests": list(checks.LAST_TESTS)}))
+    fresh = untouched(repo, m.get("start"))
+    print(json.dumps({"lab": m["id"], "label": label(m["id"]), "passed": passed, "untouched": fresh,
+                      # On an untouched starting point a failing row is not a mistake, just not started: "todo".
+                      "checks": [{"ok": ok, "msg": msg, "todo": fresh and not ok} for ok, msg in results],
+                      "tests": list(checks.LAST_TESTS)}))
     return 0 if passed else 1
+
+
+def untouched(repo: Path, start: str | None) -> bool:
+    """True while the learner hasn't changed or added anything since the lab's starting point."""
+    if not start:
+        return False
+    ignore = (".lab", ".lab-out", "__pycache__", ".pytest_cache", "runs/", "labs/")
+    diff = git(repo, "diff", "--name-only", start, check=False).splitlines()
+    new = git(repo, "ls-files", "--others", "--exclude-standard", check=False).splitlines()
+    return not [f for f in diff + new if f.strip() and not f.startswith(ignore)]
 
 
 def cmd_run(repo: Path) -> int:
@@ -124,10 +137,11 @@ def cmd_check(repo: Path) -> int:
     lab = LABS[m["id"]]
     print(f"\n{BOLD}Checking {label(m['id'])}{OFF}  {DIM}(offline, free){OFF}\n")
     results = checks.run(lab["check"], repo, m.get("start"))
+    fresh = untouched(repo, m.get("start"))
     for ok, msg in results:
-        print(f"  {GREEN + '✓' if ok else RED + '✗'}{OFF} {msg}")
+        print(f"  {GREEN + '✓' if ok else (DIM + '○' if fresh else RED + '✗')}{OFF} {msg}")
     passed = all(ok for ok, _ in results)
-    print(f"\n  {GREEN + BOLD + 'Done: every check passes.' if passed else BOLD + 'Not yet: fix the items marked ✗ and run lab check again.'}{OFF}\n")
+    print(f"\n  {GREEN + BOLD + 'Done: every check passes.' if passed else (BOLD + 'Not started yet: these turn green as you go.' if fresh else BOLD + 'Not yet: fix the items marked ✗ and run lab check again.')}{OFF}\n")
     if passed and m["id"] in MOMENT_LABS:
         print(f"  Next: {BOLD}lab moment{OFF} runs yours next to a naive draft and an AI's proposal, and shows the difference.\n")
     save_out(repo, "check.json", {"lab": m["id"], "passed": passed, "items": [{"ok": ok, "message": msg} for ok, msg in results],
