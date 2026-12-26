@@ -12,7 +12,8 @@ For each lab:
   3. the finished state: for code labs, the catalogue's `solution.paths` from main (the reference solution); for the
      labs main has no solution for (the Day 10 capstone and the written labs), FINISH below writes a minimal stand-in
      that meets each rule. It is not a good answer, only proof that the rules can be met as the guide describes;
-  4. `lab check --json` again: every check and test passes and every step's proofs are green.
+  4. `lab check --json` again: every check and test passes and every step's proofs are green;
+and every row seen at either point has a plain explanation (`_explain`, or the lab's `explain`).
 
 A step's proof is a list of row names: "file::test" (a test row, exact, `*` as a wildcard) or the start of a check
 row's message (check messages end with live counts, so only the start is matched). The browser workspace uses the same
@@ -65,6 +66,15 @@ def proof_state(item: str, result: dict) -> bool | None:
         return None if not rows else all(t["ok"] for t in rows)
     rows = [c for c in result.get("checks", []) if c["msg"].startswith(item)]
     return None if not rows else all(c["ok"] for c in rows)
+
+
+def unexplained(lab: dict, result: dict) -> list[str]:
+    """Rows with no plain explanation: tests by name, check rows by the longest start in the lab's or the shared map
+    (the workspace's rule, sage7-site src/learn-app/workspace/guide.ts explainRow)."""
+    ex = {**CATALOG.get("_explain", {}), **lab.get("explain", {})}
+    out = [t["name"] for t in result.get("tests", []) if t["name"] not in ex]
+    out += [c["msg"] for c in result.get("checks", []) if not any(c["msg"].startswith(k) for k in ex if "::" not in k)]
+    return out
 
 
 def start_lab(lab_id: str, work: Path) -> None:
@@ -196,6 +206,8 @@ def verify(lab_id: str, tmp: Path) -> list[str]:
         bad = [c["msg"] for c in after.get("checks", []) if not c["ok"]] + [t["name"] for t in after.get("tests", []) if not t["ok"]]
         if not after.get("passed") or bad:
             errors.append(f"{lab_id}: the finished state does not pass: {bad[:6]}")
+        for row in sorted(set(unexplained(lab, before) + unexplained(lab, after))):
+            errors.append(f"{lab_id}: no explanation for the row {row!r}")
         for s in steps:
             for p in s["proof"]:
                 if proof_state(p, after) is not True:
