@@ -72,7 +72,10 @@ def unexplained(lab: dict, result: dict) -> list[str]:
     """Rows with no plain explanation: tests by name, check rows by the longest start in the lab's or the shared map
     (the workspace's rule, sage7-site src/learn-app/workspace/guide.ts explainRow)."""
     ex = {**CATALOG.get("_explain", {}), **lab.get("explain", {})}
-    out = [t["name"] for t in result.get("tests", []) if t["name"] not in ex]
+    shipped = {Path(f).stem for f in git("ls-tree", "--name-only", f"{ref(lab['start'])}:tests").splitlines()}
+    out = [t["name"] for t in result.get("tests", []) if t["name"] not in ex
+           and not any(k.endswith("::*") and t["name"].startswith(k[:-1]) for k in ex)
+           and t["name"].split("::")[0] in shipped]          # a test the learner wrote themselves needs none
     out += [c["msg"] for c in result.get("checks", []) if not any(c["msg"].startswith(k) for k in ex if "::" not in k)]
     return out
 
