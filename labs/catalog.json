@@ -1575,6 +1575,8 @@
     "test_harness09_cost::test_routing_and_percentiles": "The router sends classify steps to the small model and anything unlisted to the default, and percentiles use nearest rank. Routing only saves money when you measure it, and tail latency is what users feel.",
     "test_harness09_cost::test_unknown_models_are_an_error_not_a_guess": "Pricing a model missing from the table raises KeyError instead of guessing. A wrong price is worse than none, because nobody notices it.",
     "test_harness10_capstone::test_the_assembled_harness_fixes_the_bug_safely": "End to end on a small repository: the agent fixes the code, not the test; the one dangerous command is denied; your API key never reaches the transcript; traces, cost, cache hit rate and the session log all check out; and memory is saved. The layers only prove themselves when they run together.",
-    "test_harness10_capstone::test_the_capstone_is_reliable": "The same task, run three times in fresh repositories, passes all three times (pass^3 of 1.0). A harness that works once is a demo; one that works every time is something you can ship."
+    "test_harness10_capstone::test_the_capstone_is_reliable": "The same task, run three times in fresh repositories, passes all three times (pass^3 of 1.0). A harness that works once is a demo; one that works every time is something you can ship.",
+    "test_labs::*": "Checks the lab tooling itself (the catalogue and lab check), not your code. If one fails, tell SAGE7: it's not part of the exercise.",
+    "test_moments::*": "Checks the lab tooling itself (lab pair and lab moment), not your code. If one fails, tell SAGE7: it's not part of the exercise."
   }
 }

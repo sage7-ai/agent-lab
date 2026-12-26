@@ -117,4 +117,4 @@ def test_every_test_a_code_lab_proves_is_explained_and_exists():
                 if "::" in p:
                     hits = [n for n in names if re.fullmatch(p.replace("*", ".*"), n)]
                     assert hits, (lab_id, p)
-                    assert all(h in GUIDE["_explain"] for h in hits), (lab_id, p)
+                    assert all(h in GUIDE["_explain"] or f"{h.split('::')[0]}::*" in GUIDE["_explain"] for h in hits), (lab_id, p)
