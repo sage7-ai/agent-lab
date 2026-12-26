@@ -1434,6 +1434,16 @@
     }
   },
   "_explain": {
+    "At least six new invoice tasks are in evals/dataset.jsonl": "You wrote eval tasks for invoices before shipping the tool: the cases you expect it to get right, and the ones it must refuse.",
+    "The check can read your work": "The check couldn't read a file it needs, often one that doesn't parse yet. The message says which and why.",
+    "The check finishes within its time limit": "The check stopped because it ran too long, usually code that loops forever or waits on something. Look at what you changed last.",
+    "The harness tests pass": "Runs the harness tests on your copy of the code (later days are skipped). Each test is a requirement listed under it; this row turns green when every one of them passes.",
+    "The tests and LAB_DAY are unchanged since the starting point": "The tests are how the check knows your code works, so they must be the ones the lab started with. Put them back with the git checkout command it shows and fix the code instead.",
+    "The tests and LAB_HARNESS are unchanged since the starting point": "The tests are how the check knows your harness works, so they must be the ones the lab started with. Put them back with the git checkout command it shows and fix the code instead.",
+    "agentlab/policy.py has a rule for lookup_invoice": "The policy knows the new tool. Without a rule, the policy denies it as unknown, so the tool is never used.",
+    "agentlab/tools.py defines lookup_invoice": "The new tool is in the tool box the agent uses, with its schema, so the model can call it.",
+    "data/invoices.json is valid JSON": "The invoice data your new tool reads exists and parses. A tool that loads a broken file fails at the worst moment: in front of a customer.",
+    "pytest passes": "Runs the lab's tests on your copy of the code. Each test is a requirement listed under it; this row turns green when every one of them passes.",
     "test_day01_pricing::test_cache_reads_and_writes_priced_separately": "Checks that cache writes and cache reads are priced at their own rates instead of as plain input. Caching changes the bill a lot, in both directions, so lumping it in hides where money goes.",
     "test_day01_pricing::test_haiku_long_prompt_tier": "Checks that a model with a higher rate for very long prompts is billed at that rate. Ignoring pricing tiers makes long-context workloads look several times cheaper than they are.",
     "test_day01_pricing::test_input_and_output_only": "Checks the basic price of a call: input and output tokens at the model's per-million rates. Every cost number you report later, from budgets to dashboards, starts from this.",
