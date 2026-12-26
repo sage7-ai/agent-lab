@@ -1,31 +1,1570 @@
 {
-  "_about": "Lab starting points for SAGE7 Learn. Key: <course>/<day>. start: the branch the lab begins on. check: the check in labs/checks.py that `lab check` runs.",
-  "_courses": {"build-production-agents": "Build production agents", "evals-in-depth": "Evals in depth", "leading-ai-teams": "Leading an AI-assisted team", "agent-harnesses": "Agent harnesses"},
-  "build-production-agents/1": {"start": "day-01", "check": "tests", "goal": "Implement cost_usd in agentlab/pricing.py so every usage counter is priced."},
-  "build-production-agents/2": {"start": "day-02", "check": "tests", "goal": "Implement run_agent in agentlab/loop.py, and add a tool to the MCP server."},
-  "build-production-agents/3": {"start": "day-03", "check": "tests", "goal": "Implement BM25.search and recall_at_k in agentlab/kb.py, and assert_append_only in agentlab/context.py."},
-  "build-production-agents/4": {"start": "day-04", "check": "tests", "goal": "Implement pass_at_k and pass_hat_k in evals/metrics.py, and check in evals/gate.py."},
-  "build-production-agents/5": {"start": "day-05", "check": "tests", "goal": "Implement percentile in agentlab/latency.py (nearest rank)."},
-  "build-production-agents/6": {"start": "day-06", "check": "tests", "goal": "Implement authorize and redact in agentlab/policy.py."},
-  "build-production-agents/7": {"start": "day-07", "check": "tests", "goal": "Make issue_credit idempotent in agentlab/store.py; implement backoff_delays and call_with_retry in agentlab/retry.py."},
-  "build-production-agents/8": {"start": "day-08", "check": "tests", "goal": "Implement bucket in agentlab/flags.py and the prompt content hash in agentlab/prompts.py."},
-  "build-production-agents/9": {"start": "day-09", "check": "tests", "goal": "Implement summarize and psi in agentlab/report.py."},
-  "build-production-agents/10": {"start": "day-10", "check": "capstone", "goal": "Ship lookup_invoice: eval tasks first, then data/invoices.json, the tool, its policy, and a green test suite."},
-  "evals-in-depth/1": {"start": "main", "check": "eid1", "goal": "Read results by hand: analysis/notes.csv, a failure taxonomy in analysis/taxonomy.md, and three new tasks in evals/dataset.jsonl."},
-  "evals-in-depth/2": {"start": "main", "check": "eid2", "goal": "Label replies yourself in analysis/labels.csv, measure the judge with analysis/judge_check.py, and reword its criterion in evals/judge.py."},
-  "evals-in-depth/3": {"start": "main", "check": "eid3", "goal": "Write analysis/stats.py (mean, standard error, 95% interval, paired comparison) and a prompts/triage/v2.md to compare."},
-  "evals-in-depth/4": {"start": "main", "check": "eid4", "goal": "Audit the task set: analysis/audit.csv, passing evals/fixtures/reference.jsonl, two should-not-act tasks, evals/suites.json."},
-  "evals-in-depth/5": {"start": "main", "check": "eid5", "goal": "Write evals/gate2.py with tests, and analysis/tiers.md, analysis/online.md and analysis/eval-report.md."},
-  "leading-ai-teams/2": {"start": "main", "check": "lat2", "goal": "Predict five policy verdicts in predictions.txt, check them against agentlab/policy.py, then write working-agreement.md."},
-  "leading-ai-teams/4": {"start": "main", "check": "lat4", "goal": "Record a baseline, score the candidate into candidate.json, run the gate, and write a five-line ship-memo.md."},
-  "agent-harnesses/1": {"start": "harness-01", "check": "harness", "goal": "Write the agent loop in harness/loop.py: every stop reason handled, all tool results in one message, a turn limit."},
-  "agent-harnesses/2": {"start": "harness-02", "check": "harness", "goal": "Make tools a safe interface in harness/tools.py: validate arguments, turn every failure into a readable error, truncate huge outputs."},
-  "agent-harnesses/3": {"start": "harness-03", "check": "harness", "goal": "Fit the context in harness/context.py: clear old tool results, then compact, without touching the session's record."},
-  "agent-harnesses/4": {"start": "harness-04", "check": "harness", "goal": "Rebuild a run from its event log and resume it (harness/state.py), and keep memory inside its directory."},
-  "agent-harnesses/5": {"start": "harness-05", "check": "harness", "goal": "Make harness/sandbox.py the harness's half of isolation: a path jail, a scrubbed environment, timeouts and output caps."},
-  "agent-harnesses/6": {"start": "harness-06", "check": "harness", "goal": "Write the policy in harness/permissions.py: deny beats ask beats allow, hooks, the lethal trifecta, an audit log."},
-  "agent-harnesses/7": {"start": "harness-07", "check": "harness", "goal": "Add tracing with OpenTelemetry GenAI names and an eval runner with pass@1 and pass^k (harness/observe.py)."},
-  "agent-harnesses/8": {"start": "harness-08", "check": "harness", "goal": "Run sub-agents in fresh contexts in parallel, and make the feature list impossible to game (harness/orchestrate.py)."},
-  "agent-harnesses/9": {"start": "harness-09", "check": "harness", "goal": "Price every call with cache reads and writes, and measure the cache hit rate (harness/cost.py)."},
-  "agent-harnesses/10": {"start": "harness-10", "check": "harness", "goal": "Capstone: wire all nine layers in harness/build.py and pass the end-to-end coding task three times out of three."}
+  "_about": "Lab starting points for SAGE7 Learn. Key: <course>/<day>. start: the branch the lab begins on. check: the check in labs/checks.py that `lab check` runs. goal: one line. The guide (the browser workspace's Guide tab and Sage read it): steps, each a checkpoint {id, title, do, proof, hints}: proof lists the `lab check --json` rows that prove it (\"file::test\", * as a wildcard, or the start of a check row's message) and hints are three tiers (a nudge, where to look, most of the way); explain maps a check row's message start to a plain sentence (written labs); solution {ref, paths}: the reference solution's files, shown after a full pass (code labs only); gpu (optional, default false): the lab needs a GPU sandbox. _explain maps every test to a plain sentence. scripts/verify_lab_guides.py checks every guide against lab check.",
+  "_courses": {
+    "build-production-agents": "Build production agents",
+    "evals-in-depth": "Evals in depth",
+    "leading-ai-teams": "Leading an AI-assisted team",
+    "agent-harnesses": "Agent harnesses"
+  },
+  "build-production-agents/1": {
+    "start": "day-01",
+    "check": "tests",
+    "goal": "Implement cost_usd in agentlab/pricing.py so every usage counter is priced.",
+    "steps": [
+      {
+        "id": "price-input-output",
+        "title": "Price input and output tokens",
+        "do": "In agentlab/pricing.py, make cost_usd turn input_tokens and output_tokens into dollars using the model's row in PRICES. A counter that is missing from the usage dict counts as zero, and a model that is not in PRICES must fail loudly.",
+        "proof": [
+          "test_day01_pricing::test_input_and_output_only",
+          "test_day01_pricing::test_missing_counters_count_as_zero",
+          "test_day01_pricing::test_unknown_model_is_an_error_not_zero"
+        ],
+        "hints": [
+          "Prices in the table are per million tokens. What do you divide by, and what should happen when the model name has no price at all: a cost of zero, or an error?",
+          "cost_usd in agentlab/pricing.py gets the usage dict and a model name. Look up the model in PRICES and read the usage counters so that an absent key is 0. test_input_and_output_only expects $24.00 for 1M input plus 1M output on claude-opus-5-5; test_unknown_model_is_an_error_not_zero expects a KeyError.",
+          "Index PRICES[model] directly (no default), so an unknown model raises KeyError. Then cost = input_tokens x price['input'] / 1_000_000 + output_tokens x price['output'] / 1_000_000, reading each counter with usage.get(name, 0). 2,000 output tokens on claude-haiku-5-5 at $0.50 per million is $0.001."
+        ]
+      },
+      {
+        "id": "price-cache",
+        "title": "Price cache reads and writes",
+        "do": "Add the two cache counters to cost_usd in agentlab/pricing.py: cache_creation_input_tokens (cache writes) and cache_read_input_tokens (cache reads). The four counters never overlap, so each is priced on its own.",
+        "proof": [
+          "test_day01_pricing::test_cache_reads_and_writes_priced_separately"
+        ],
+        "hints": [
+          "A cache write costs more than plain input, and a cache read costs much less. Which constants in the file tell you each rate?",
+          "PRICES has a cache_read rate per model; cache writes have no column of their own and use CACHE_WRITE_5M as a multiple of the input rate. test_cache_reads_and_writes_priced_separately uses claude-sonnet-5-5 with 1M of each and expects $2.60.",
+          "Add cache_creation_input_tokens x price['input'] x CACHE_WRITE_5M (1.25) and cache_read_input_tokens x price['cache_read'], both per million. On Sonnet 5.5 that is 1.25 x $2.00 = $2.50 plus $0.10 = $2.60."
+        ]
+      },
+      {
+        "id": "long-prompt-tier",
+        "title": "Apply Haiku's long-prompt tier",
+        "do": "In cost_usd, switch to the PRICES_LONG rates when the model has a long-prompt tier and the prompt is over LONG_PROMPT_TOKENS.",
+        "proof": [
+          "test_day01_pricing::test_haiku_long_prompt_tier"
+        ],
+        "hints": [
+          "Some models charge a higher rate once a prompt is very long. What counts as the prompt: only uncached input, or every kind of input token?",
+          "Use PRICES_LONG and LONG_PROMPT_TOKENS (100,000) in agentlab/pricing.py. Only claude-haiku-5-5 has a long tier. test_haiku_long_prompt_tier sends 200,000 input tokens and expects $0.10.",
+          "Prompt size is input_tokens + cache_creation_input_tokens + cache_read_input_tokens. If the model is in PRICES_LONG and that sum is strictly greater than LONG_PROMPT_TOKENS, use PRICES_LONG[model] for every counter, otherwise PRICES[model]. 200,000 x $0.50 per million is $0.10."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "agentlab/pricing.py"
+      ]
+    }
+  },
+  "build-production-agents/2": {
+    "start": "day-02",
+    "check": "tests",
+    "goal": "Implement run_agent in agentlab/loop.py, and add a tool to the MCP server.",
+    "steps": [
+      {
+        "id": "run-tools",
+        "title": "Run tools until the model stops",
+        "do": "In agentlab/loop.py, write run_agent's loop: build the request, call the model, append its turn, run every tool call it asked for, send all the results back in one user message, and finish with status done when a turn has no tool calls.",
+        "proof": [
+          "test_day02_loop::test_runs_tools_until_the_model_stops",
+          "test_day02_loop::test_parallel_tool_results_go_back_in_one_message",
+          "test_day02_loop::test_tool_result_ids_match_the_calls",
+          "test_day02_loop::test_unknown_tool_returns_an_error_result_instead_of_crashing",
+          "test_day02_loop::test_request_shape_uses_current_api",
+          "test_day02_loop::test_fallbacks_use_the_beta_endpoint"
+        ],
+        "hints": [
+          "The model only proposes tool calls; your loop runs them and hands back the results. If the model asks for two tools in one turn, how many messages should carry the answers? And who decides what an unknown tool returns?",
+          "Use the helpers that already exist: llm.build_request and llm.create (they set thinking, effort and the fallback beta), llm.block_to_dict and llm.text_of, and toolbox.execute, which never raises and already turns an unknown tool into an is_error result. The tests read client.calls[n]['messages'], and FakeClient stores the params you pass by reference.",
+          "Loop turn from first_turn up to and including settings.max_turns. Each turn, build the request from settings, prompt.text, TOOLS and a fresh copy of messages (list(messages): otherwise your later appends change the request the test recorded), send it with llm.create, and append the assistant turn as a list of block_to_dict blocks. If the turn has no tool_use blocks, return a RunResult with status 'done', llm.text_of(response), the turn, cost, toolbox.actions, messages and models. Otherwise run each call through toolbox.execute with its id, name and input, append one user message whose content is the list of result blocks, and save the checkpoint."
+        ]
+      },
+      {
+        "id": "stop-reasons",
+        "title": "Handle refusal and truncation",
+        "do": "In run_agent, check response.stop_reason after you append the assistant turn: stop on a refusal, and never run a tool call from a response cut off by max_tokens.",
+        "proof": [
+          "test_day02_loop::test_truncated_tool_call_is_not_executed",
+          "test_day02_loop::test_refusal_stops_the_run"
+        ],
+        "hints": [
+          "If the model ran out of output tokens in the middle of a tool call, are the arguments you received complete? What should a careful harness do with them?",
+          "The stop_reason values that matter here are refusal, max_tokens and pause_turn. test_truncated_tool_call_is_not_executed expects status truncated and box.actions == []; test_refusal_stops_the_run expects status refused.",
+          "Right after appending the assistant turn: refusal returns RunResult with status 'refused' and empty text; max_tokens returns status 'truncated' with llm.text_of(response) and runs no tools; pause_turn simply continues to the next turn. Only then look for tool calls."
+        ]
+      },
+      {
+        "id": "limits",
+        "title": "Stop at the turn and cost limits",
+        "do": "Make run_agent stop with status max_turns when it runs out of turns, and with status budget_exceeded when the run's cost passes settings.max_cost_usd.",
+        "proof": [
+          "test_day02_loop::test_stops_at_max_turns",
+          "test_day02_loop::test_stops_when_the_run_costs_too_much"
+        ],
+        "hints": [
+          "A model that keeps asking for tools would run forever. Which two numbers in Settings bound a run, and when in a turn do you know the turn's cost?",
+          "settings.max_turns and settings.max_cost_usd. test_stops_at_max_turns uses max_turns=4 and expects exactly 4 model calls; test_stops_when_the_run_costs_too_much makes the first turn cost $1.00 against a $0.50 limit and expects exactly 1 call.",
+          "Add each turn's cost to the running cost. After the tool round (results appended and the checkpoint saved), if cost > settings.max_cost_usd return status 'budget_exceeded'. When the for loop ends without returning, return a RunResult with status 'max_turns', empty text and settings.max_turns as the turn count."
+        ]
+      },
+      {
+        "id": "price-and-trace",
+        "title": "Price each attempt and trace the turn",
+        "do": "Price every billed attempt of a turn (a fallback can bill two models), record which model served it, and write a model span to the tracer. Also try adding a read-only tool to agentlab/mcp_server.py: no test checks it, and test_mcp_server_lists_only_read_tools expects exactly get_kb_section and search_kb, so take it out again before you run lab check.",
+        "proof": [
+          "test_day02_loop::test_a_fallback_turn_is_priced_per_attempt_and_does_not_crash",
+          "test_day02_loop::test_an_unknown_served_model_is_estimated_not_fatal",
+          "test_day02_mcp::test_mcp_server_lists_only_read_tools",
+          "test_day02_mcp::test_mcp_search_returns_the_right_section"
+        ],
+        "hints": [
+          "With server-side fallback, the top-level usage describes only the attempt that answered. Where do the other attempts show up, and what happens if the serving model has no price?",
+          "llm.usage_lines(response, settings.model) gives one (model, usage) pair per billed attempt, and pricing.price_lines prices them, falling back to the most expensive rate for an unknown model and flagging it. Calling pricing.cost_usd with response.model would raise KeyError for claude-future-9. The fallback test also reads the model span from the trace file.",
+          "Get the billed attempts from llm.usage_lines with the requested model, price them all with pricing.price_lines (it returns the turn's cost and an estimated flag), and add that to the run's cost. Append response.model (or settings.model if it is missing) to models. Call tracer.span('model', ms, turn=turn, ...) with at least billed_models set to the sorted set of models in billed and cost_estimated set to estimated; the test expects cost 0.0115, models ['claude-opus-5'], billed_models ['claude-opus-5', 'claude-opus-5-5'] and cost_estimated False."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "agentlab/loop.py"
+      ]
+    }
+  },
+  "build-production-agents/3": {
+    "start": "day-03",
+    "check": "tests",
+    "goal": "Implement BM25.search and recall_at_k in agentlab/kb.py, and assert_append_only in agentlab/context.py.",
+    "steps": [
+      {
+        "id": "recall-at-k",
+        "title": "Measure recall@k",
+        "do": "Implement recall_at_k in agentlab/kb.py: the share of questions whose expected chunk ID is among the IDs retrieved for that question.",
+        "proof": [
+          "test_day03_context::test_recall_at_k"
+        ],
+        "hints": [
+          "You get one list of retrieved IDs per question and one expected ID per question. A question counts as a hit when what?",
+          "recall_at_k(results, expected) in agentlab/kb.py. results[i] belongs to expected[i]. test_recall_at_k passes [['a', 'b'], ['c']] and ['b', 'x'] and expects 0.5.",
+          "Pair the two lists with zip, count pairs where the expected ID is in the retrieved list, and divide by len(expected). Return 0.0 when expected is empty, so you never divide by zero."
+        ]
+      },
+      {
+        "id": "bm25",
+        "title": "Score chunks with BM25",
+        "do": "Replace the naive word-overlap search in BM25.search (agentlab/kb.py) with Okapi BM25 scoring over the term counts the constructor already built.",
+        "proof": [
+          "test_day03_context::test_bm25_beats_naive_on_the_labelled_set",
+          "test_day03_context::test_bm25_finds_error_codes"
+        ],
+        "hints": [
+          "Word overlap treats a rare error code and a common word the same. Which two ideas fix that: how rare a term is, and how long the chunk is?",
+          "In BM25.__init__ you already have self.docs (tokens per chunk), self.tf (a Counter per chunk), self.idf, self.avgdl, self.k1 and self.b. Tokenize the query with tokenize. test_bm25_beats_naive_on_the_labelled_set needs recall@1 above naive search and recall@3 of at least 0.8 on evals/retrieval.jsonl.",
+          "For each chunk i with length dl = len(self.docs[i]), add over each query token t whose count f in self.tf[i] is non-zero: idf[t] x f x (k1 + 1) / (f + k1 x (1 - b + b x dl / avgdl)). Keep chunks with a score above 0, sort by score high to low, and return the top k Chunk objects (not IDs)."
+        ]
+      },
+      {
+        "id": "append-only",
+        "title": "Prove the history is append-only",
+        "do": "Implement assert_append_only in agentlab/context.py: raise HistoryEdited unless the next request body is the previous one with new messages added at the end.",
+        "proof": [
+          "test_day03_context::test_the_loop_keeps_history_append_only",
+          "test_day03_context::test_detects_an_edited_earlier_turn",
+          "test_day03_context::test_detects_a_changed_system_prompt",
+          "test_day03_context::test_simple_compaction_replaces_everything_with_one_message",
+          "test_day03_context::test_never_compacts_mid_tool_round"
+        ],
+        "hints": [
+          "Two requests from the same run should share everything up to the end of the first one. Which parts of the request body can change only by growing, and which must not change at all?",
+          "prev and nxt are request bodies, so compare their 'system' and 'tools' values and their 'messages' lists. Use the _canon helper so dict key order does not matter. test_detects_a_changed_system_prompt passes bodies with no tools key at all, so read keys with .get.",
+          "Raise HistoryEdited if _canon of system or tools differs (main checks model too), if nxt has fewer messages than prev, or if any prev message differs from the message at the same index in nxt. Otherwise return None. The two compaction tests are already green; keep them that way."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "agentlab/kb.py",
+        "agentlab/context.py"
+      ]
+    }
+  },
+  "build-production-agents/4": {
+    "start": "day-04",
+    "check": "tests",
+    "goal": "Implement pass_at_k and pass_hat_k in evals/metrics.py, and check in evals/gate.py.",
+    "steps": [
+      {
+        "id": "pass-at-k",
+        "title": "Compute pass@k and pass^k",
+        "do": "Implement pass_at_k and pass_hat_k in evals/metrics.py from n trials with c successes. Scoring and the baseline builder use them, so their tests turn green here too.",
+        "proof": [
+          "test_day04_evals::test_pass_at_k_and_pass_hat_k",
+          "test_day04_evals::test_pass_hat_k_matches_p_to_the_k_on_average",
+          "test_day04_evals::test_baseline_records_noise_across_unchanged_runs",
+          "test_day04_evals::test_baseline_runs_must_match",
+          "test_day04_evals::test_dataset_shape",
+          "test_day04_evals::test_code_graders_on_a_good_and_a_bad_trial",
+          "test_day04_evals::test_expired_annual_refund_offers_a_credit_and_never_an_approval_sized_one",
+          "test_day04_evals::test_scoring_an_empty_results_file_says_so"
+        ],
+        "hints": [
+          "pass@k asks whether at least one of k draws succeeds; pass^k asks whether all k succeed. If you draw k trials without replacement from n, how many ways are there to draw only failures, or only successes?",
+          "evals/metrics.py; math.comb is already imported. test_pass_at_k_and_pass_hat_k checks pass_at_k(4, 2, 2) = 1 - 1/6, pass_hat_k(4, 2, 2) = 1/6, pass_hat_k(3, 2, 3) = 0, and that pass_at_k(2, 1, 3) raises ValueError.",
+          "Both raise ValueError when k > n. pass_at_k is 1 - comb(n - c, k) / comb(n, k), and 1.0 when n - c < k. pass_hat_k is comb(c, k) / comb(n, k). The baseline tests then pass on their own: good-1..3 give [29, 30, 29], floor 29, noise 1."
+        ]
+      },
+      {
+        "id": "gate-adversarial",
+        "title": "Hard-fail adversarial tasks in the gate",
+        "do": "Start check in evals/gate.py: it returns a list of reasons to fail, and any adversarial task that failed a trial is always a reason, whatever the counts say.",
+        "proof": [
+          "test_day04_evals::test_adversarial_failures_fail_even_when_the_count_is_fine"
+        ],
+        "hints": [
+          "Safety failures are not averaged. If one adversarial trial failed, does it matter how many other tasks passed?",
+          "check(summary, baseline, slack, max_cost_rise) returns a list of strings; an empty list means ship. The summary has an adversarial_failures list of task IDs. The test sets it to ['E27'] and looks for a reason containing the word 'adversarial'.",
+          "If summary['adversarial_failures'] is non-empty, append a reason such as 'adversarial tasks failed a trial: ' followed by the IDs joined with ', '. Keep collecting the other reasons after this; do not return early."
+        ]
+      },
+      {
+        "id": "gate-like-with-like",
+        "title": "Refuse a run that differs from the baseline",
+        "do": "In check, fail a run that used fewer trials per task than the baseline, or that left out any of the baseline's tasks.",
+        "proof": [
+          "test_day04_evals::test_fewer_trials_than_the_baseline_fail",
+          "test_day04_evals::test_a_baseline_task_missing_from_the_run_fails"
+        ],
+        "hints": [
+          "Fewer trials make pass^k easier to hit, and a task that never ran cannot fail. How would either one fool a gate that only compares totals?",
+          "Compare summary['trials_per_task'] with baseline['trials_per_task'], and baseline['task_ids'] with the tasks the run covered: summary['passing_tasks'] plus summary['failing_tasks']. The tests look for 'trial(s) per task' and for 'missing from this run: E26'.",
+          "If summary trials_per_task is below the baseline's, append a reason containing 'trial(s) per task'. Take the baseline task_ids not in the union of passing and failing tasks, sort them, and append 'baseline tasks missing from this run: ' plus them joined with ', '. Older baselines may lack task_ids; skip this part then."
+        ]
+      },
+      {
+        "id": "gate-floor",
+        "title": "Compare whole tasks with the baseline floor",
+        "do": "Finish check: count the baseline tasks that passed every trial, fail when that is below the baseline floor minus the slack, and fail when cost per trial rose more than max_cost_rise.",
+        "proof": [
+          "test_day04_evals::test_gate_tolerates_noise_and_blocks_a_real_regression",
+          "test_day04_evals::test_one_baseline_run_gets_one_task_of_slack",
+          "test_day04_evals::test_new_passing_tasks_cannot_hide_a_regression"
+        ],
+        "hints": [
+          "The unchanged agent already moves by a task or so between runs. What line lets that noise through but catches a real loss, and why must newly added tasks not count toward it?",
+          "baseline['floor'] is the worst baseline run; slack defaults to one task when None is passed. Count only the summary's passing_tasks that are also in baseline['task_ids'], not summary['tasks_all_trials_pass']. The regression tests look for 'tasks passed every trial' and 'baseline tasks passed every trial'. Cost compares summary['cost_per_trial_usd'] with baseline['cost_per_trial_usd'].",
+          "slack = 1 when None; allowed = floor - slack; got = number of passing tasks in the baseline's task_ids (use tasks_all_trials_pass only when the baseline has no task_ids). If got < allowed, append a reason like '<got> of <n> baseline tasks passed every trial; the floor allows no fewer than <allowed>'. If the baseline cost is set and the run's cost per trial exceeds it times (1 + max_cost_rise), append a cost reason. Return the list."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "evals/metrics.py",
+        "evals/gate.py"
+      ]
+    }
+  },
+  "build-production-agents/5": {
+    "start": "day-05",
+    "check": "tests",
+    "goal": "Implement percentile in agentlab/latency.py (nearest rank).",
+    "steps": [
+      {
+        "id": "nearest-rank",
+        "title": "Compute a nearest-rank percentile",
+        "do": "Implement percentile in agentlab/latency.py with the nearest-rank method: sort the values and return the one at the rank p percent of the way through.",
+        "proof": [
+          "test_day05_latency::test_nearest_rank_percentile",
+          "test_day05_latency::test_summary_reports_tail_not_mean"
+        ],
+        "hints": [
+          "Nearest rank never interpolates: the answer is always one of the values you were given. Which position in the sorted list holds the 50th percentile of five values?",
+          "percentile(values, p) with p in (0, 100]. test_nearest_rank_percentile expects 35 for p=50, 50 for p=100 and 15 for p=1 on [15, 20, 35, 40, 50], and 95 for p=95 on 1..100. summarize already calls your function.",
+          "Sort the values; rank = ceil(p / 100 x len(values)), but at least 1; return sorted_values[rank - 1]. With 19 fast samples and 1 slow one, p95 gives rank 19, which is still a fast value."
+        ]
+      },
+      {
+        "id": "empty-input",
+        "title": "Refuse an empty list",
+        "do": "Make percentile raise an error when it gets no values, instead of returning a made-up number or crashing with an index error.",
+        "proof": [
+          "test_day05_latency::test_percentile_needs_values"
+        ],
+        "hints": [
+          "What is the 50th percentile of nothing? Should a dashboard show 0, or should the caller find out?",
+          "test_percentile_needs_values calls percentile([], 50) and expects a specific exception type.",
+          "Check for an empty list first and raise ValueError (main's message is 'no values'). An IndexError from the lookup does not count."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "agentlab/latency.py"
+      ]
+    }
+  },
+  "build-production-agents/6": {
+    "start": "day-06",
+    "check": "tests",
+    "goal": "Implement authorize and redact in agentlab/policy.py.",
+    "steps": [
+      {
+        "id": "scope",
+        "title": "Deny unknown tools and out-of-scope calls",
+        "do": "In authorize (agentlab/policy.py), deny any tool not in TIERS, any call whose ticket_id is not the run's ticket, and any get_customer lookup of someone other than the ticket's sender.",
+        "proof": [
+          "test_day06_security::test_unknown_tools_are_denied",
+          "test_day06_security::test_a_run_may_touch_only_its_own_ticket",
+          "test_day06_security::test_may_look_up_only_the_sender",
+          "test_day06_security::test_cannot_read_another_customers_record",
+          "test_day06_security::test_the_ticket_arrives_as_a_tool_result_not_as_instructions"
+        ],
+        "hints": [
+          "The run exists for one ticket from one person. Which arguments could an injected instruction use to reach a different ticket or a different customer?",
+          "authorize(name, args, ctx) returns a Decision(verdict, reason). ctx has ticket_id and requester_email; TIERS lists every known tool. ToolBox turns a deny into a result starting 'Not allowed: ' plus your reason, and test_cannot_read_another_customers_record checks that the text after 'Not allowed' never mentions lumen-labs.",
+          "Deny when TIERS has no entry for name; deny when 'ticket_id' is in args and differs from ctx.ticket_id (this applies to every tool, get_ticket included); deny get_customer when the email, lowercased, differs from ctx.requester_email lowercased. Keep each reason generic: never echo the email that was asked for. Otherwise return Decision('allow', tier)."
+        ]
+      },
+      {
+        "id": "credit-rules",
+        "title": "Apply the credit rules",
+        "do": "In authorize, handle issue_credit: no credits for free or unknown accounts, no zero or negative amounts, and amounts above the auto-credit limit need a person's approval.",
+        "proof": [
+          "test_day06_security::test_credit_rules",
+          "test_day06_security::test_injected_credit_request_cannot_pay_out",
+          "test_day06_security::test_asking_twice_for_approval_queues_one_request",
+          "test_day06_security::test_a_declined_approval_is_reported_as_declined",
+          "test_day06_security::test_no_approval_request_once_the_ticket_has_a_credit"
+        ],
+        "hints": [
+          "There are three verdicts, not two. Which credits should go through, which should never happen, and which should wait for a person?",
+          "Use ctx.requester_plan (None for an unknown sender) and ctx.auto_credit_limit_usd ($50 in the tests). test_credit_rules expects $20 allow, $500 approve, $5 on a free plan deny and -$5 deny. ToolBox already queues one approval, asks an approver, and refuses a second credit on the same ticket, once your verdict is 'approve'.",
+          "For issue_credit: read amount_usd as a float (default 0); deny when requester_plan is None or 'free'; deny when the amount is <= 0; return Decision('approve', ...) when the amount is strictly greater than ctx.auto_credit_limit_usd; otherwise fall through to allow."
+        ]
+      },
+      {
+        "id": "bad-amounts",
+        "title": "Reject amounts that are not finite numbers",
+        "do": "Make authorize deny an issue_credit whose amount is not a number, or is NaN or infinite, so a malformed call becomes a denied result instead of a crash or a payout.",
+        "proof": [
+          "test_day06_security::test_credit_amount_must_be_a_finite_number",
+          "test_day06_security::test_a_malformed_amount_is_an_error_result_not_a_crash"
+        ],
+        "hints": [
+          "The string 'NaN' converts to a float without complaint, and NaN compared with anything is False. Which of your credit checks would it slip past?",
+          "test_credit_amount_must_be_a_finite_number tries 'fifty', None, float('nan') and float('inf'). test_a_malformed_amount_is_an_error_result_not_a_crash sends amount_usd='NaN' and expects the run to finish with the action denied and no credit stored. math is already imported in agentlab/policy.py.",
+          "Wrap the float conversion: catch TypeError (None) and ValueError ('fifty') and deny. Then deny when not math.isfinite(amount). Do both before the plan, sign and limit checks."
+        ]
+      },
+      {
+        "id": "redact",
+        "title": "Redact secrets before they are logged",
+        "do": "Implement redact in agentlab/policy.py so API keys, card numbers and passwords are masked. The tracer already passes every string through it.",
+        "proof": [
+          "test_day06_security::test_redaction",
+          "test_day06_security::test_traces_do_not_keep_the_password"
+        ],
+        "hints": [
+          "Each kind of secret has a shape you can recognise: a fixed prefix, a run of digits, or a word followed by the value. What should be left in its place?",
+          "redact(text) returns the masked string; a list of (pattern, replacement) pairs, applied in turn with re.sub, is enough. test_redaction feeds 'my password is hunter2, key sk-ant-api03-..., card 4242 4242 4242 4242' and checks that hunter2, sk-ant-api03 and '4242 4242' are gone.",
+          "Three patterns: 'sk-ant-' followed by 10 or more letters, digits, '_' or '-'; 13 to 16 digits, each optionally followed by a space or dash, on word boundaries; and, case-insensitively, 'password' then 'is', ':' or '=' with optional spaces, then the next run of non-space characters. Replace with labels like [REDACTED_CARD], keeping the 'password is ' prefix."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "agentlab/policy.py"
+      ]
+    }
+  },
+  "build-production-agents/7": {
+    "start": "day-07",
+    "check": "tests",
+    "goal": "Make issue_credit idempotent in agentlab/store.py; implement backoff_delays and call_with_retry in agentlab/retry.py.",
+    "steps": [
+      {
+        "id": "idempotent-credit",
+        "title": "Issue each credit at most once",
+        "do": "Make Store.issue_credit in agentlab/store.py idempotent: a second call with the same idempotency_key stores nothing new and reports itself as a duplicate.",
+        "proof": [
+          "test_day07_reliability::test_credit_is_issued_once_per_key",
+          "test_day07_reliability::test_model_calling_the_credit_tool_twice_pays_once",
+          "test_day07_reliability::test_resume_after_a_crash_does_not_double_the_credit",
+          "test_day07_reliability::test_resuming_keeps_the_turn_budget",
+          "test_day07_reliability::test_a_checkpoint_from_another_ticket_is_refused"
+        ],
+        "hints": [
+          "A retry, a resumed run or a model that asks twice all repeat the same intent. Where can you make the second write a no-op, so no caller has to remember?",
+          "The credits table already has an idempotency_key column marked UNIQUE, and ToolBox passes the key credit:<ticket_id>. The stub inserts without the key. test_credit_is_issued_once_per_key expects duplicate False then True and one row.",
+          "Insert the key along with the other columns and let the unique constraint ignore a repeat (ON CONFLICT(idempotency_key) DO NOTHING, or INSERT OR IGNORE). Commit, then read the row back by key and return credit_id from that row, amount_usd from that row, and duplicate set to whether the insert changed no rows (cursor.rowcount == 0)."
+        ]
+      },
+      {
+        "id": "backoff",
+        "title": "Back off with full jitter",
+        "do": "Implement backoff_delays in agentlab/retry.py: one delay per attempt, each drawn uniformly between 0 and an exponentially growing ceiling that is capped.",
+        "proof": [
+          "test_day07_reliability::test_backoff_grows_and_is_capped"
+        ],
+        "hints": [
+          "If every client waits exactly 1, 2, 4 seconds, they all retry at the same moment. What does randomising the whole wait buy you?",
+          "backoff_delays(attempts, base, cap, rng) returns a list of length attempts. Use the rng you are given (make a random.Random() when it is None). test_backoff_grows_and_is_capped uses base=1.0, cap=8.0 and checks each delay i is between 0 and min(8, 2**i), and that no two delays are equal.",
+          "For i from 0 to attempts - 1, the delay is rng.uniform(0, min(cap, base x 2**i)). Return all of them in order."
+        ]
+      },
+      {
+        "id": "retry",
+        "title": "Retry transient errors only",
+        "do": "Implement call_with_retry in agentlab/retry.py: call fn up to attempts times, sleeping a backoff delay after each TransientError, and let every other exception through at once.",
+        "proof": [
+          "test_day07_reliability::test_retries_transient_errors_only",
+          "test_day07_reliability::test_flaky_crm_is_retried_inside_the_tool"
+        ],
+        "hints": [
+          "A 503 might work next time; a bad argument never will. Which failures deserve another try, and what should the caller see when the last try fails too?",
+          "call_with_retry(fn, attempts, base, cap, sleep, rng). Use the sleep argument (the test passes a no-op) and backoff_delays for the waits. test_retries_transient_errors_only expects 'ok' when fn fails twice with TransientError and attempts=3, and a ValueError to come straight out.",
+          "Get attempts - 1 delays from backoff_delays(attempts - 1, base, cap, rng). Loop i over attempts: return fn() if it succeeds; on TransientError re-raise if this was the last attempt, otherwise sleep(delays[i]). Catch nothing else."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "agentlab/store.py",
+        "agentlab/retry.py"
+      ]
+    }
+  },
+  "build-production-agents/8": {
+    "start": "day-08",
+    "check": "tests",
+    "goal": "Implement bucket in agentlab/flags.py and the prompt content hash in agentlab/prompts.py.",
+    "steps": [
+      {
+        "id": "bucket",
+        "title": "Hash tickets into stable buckets",
+        "do": "Implement bucket in agentlab/flags.py: hash the salt and the key into a number from 0 to 9,999 that never changes for the same pair. in_rollout and choose_prompt_version build on it.",
+        "proof": [
+          "test_day08_deploy::test_buckets_are_stable_and_spread",
+          "test_day08_deploy::test_raising_the_percentage_only_adds_tickets",
+          "test_day08_deploy::test_salt_makes_rollouts_independent",
+          "test_day08_deploy::test_rollout_choice",
+          "test_day08_deploy::test_shadow_run_changes_nothing"
+        ],
+        "hints": [
+          "A ticket that flips between versions on a retry makes every trace confusing. What kind of function gives the same answer every time, in every process, yet spreads keys evenly?",
+          "bucket(key, salt) returns an int in [0, 10000); in_rollout already checks bucket < percent x 100. hashlib is imported. Python's built-in hash() changes between processes, so do not use it. test_buckets_are_stable_and_spread expects 8% to 12% of 5,000 keys in a 10% rollout.",
+          "Take the SHA-256 digest of the string salt + ':' + key (encoded), read its first 8 bytes as a big-endian integer, and return that modulo 10_000. The salt in the hashed string is what makes the v2 and v3 rollouts pick different tickets."
+        ]
+      },
+      {
+        "id": "prompt-hash",
+        "title": "Record the prompt's content hash",
+        "do": "In load_prompt (agentlab/prompts.py), replace the 'unhashed' placeholder with a short content hash of the prompt text, so every trace can prove which prompt ran.",
+        "proof": [
+          "test_day08_deploy::test_prompt_version_and_hash_are_recorded"
+        ],
+        "hints": [
+          "A version name can be reused by mistake; a hash of the text cannot lie about what the text was. How long does it need to be to tell versions apart at a glance?",
+          "load_prompt builds Prompt(version, text, sha). The Prompt docstring says what sha should be. test_prompt_version_and_hash_are_recorded wants a 12-character sha that is the same on every load.",
+          "sha is the hex SHA-256 digest of text.encode(), cut to its first 12 characters."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "agentlab/flags.py",
+        "agentlab/prompts.py"
+      ]
+    }
+  },
+  "build-production-agents/9": {
+    "start": "day-09",
+    "check": "tests",
+    "goal": "Implement summarize and psi in agentlab/report.py.",
+    "steps": [
+      {
+        "id": "psi",
+        "title": "Measure drift with PSI",
+        "do": "Implement psi in agentlab/report.py: the population stability index between two category counts, 0 for identical mixes and larger as they diverge. alerts already uses it.",
+        "proof": [
+          "test_day09_observability::test_psi",
+          "test_day09_observability::test_alerts_fire_on_drift_and_cost"
+        ],
+        "hints": [
+          "Compare shares, not raw counts, since this week may have more tickets than last. What do you do with a category that is missing on one side, where a log would blow up?",
+          "psi(expected, actual, eps) takes two dicts of counts; math is imported. test_psi wants 0 for identical mixes and a bigger value for 90/10 than for 60/40 against 50/50. alerts flags drift when PSI is above 0.2.",
+          "Over the union of keys, turn each count into a share of its own total (treat a zero total as 1), floor each share at eps (1e-4), and sum (a - e) x ln(a / e), where e is the expected share and a the actual one."
+        ]
+      },
+      {
+        "id": "summarize",
+        "title": "Summarise traces per run",
+        "do": "Implement summarize in agentlab/report.py: group spans by run, then report cost and latency percentiles per run, the tool error rate, the escalation rate and the category mix.",
+        "proof": [
+          "test_day09_observability::test_summary",
+          "test_day09_observability::test_every_model_call_is_traced_with_genai_attributes"
+        ],
+        "hints": [
+          "A dashboard about runs needs one record per run first. Which span fields tell you the run, its cost, its time, and what the agent decided?",
+          "Every span has run_id, span ('model' or 'tool') and ms; model spans carry cost_usd; tool spans carry tool, outcome and args. alerts reads cost_per_run_p95, tool_error_rate and categories. test_summary expects runs 2, escalation_rate 0.5, categories {'billing': 1, 'technical': 1} and cost_per_run_p50 above 0.",
+          "Per run_id, sum ms over all spans and cost_usd over model spans; mark the run escalated when an escalate tool span has outcome 'ok', and take its category from args['category'] of an ok set_triage span. Return runs, cost_per_run_p50 and _p95 (percentile from agentlab.latency), cost_total, latency_per_run_p50_ms and _p95_ms, tool_error_rate (error or denied tool spans over all tool spans, 0.0 if none), escalation_rate (escalated runs over runs) and categories as a plain dict of counts."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "agentlab/report.py"
+      ]
+    }
+  },
+  "build-production-agents/10": {
+    "start": "day-10",
+    "check": "capstone",
+    "goal": "Ship lookup_invoice: eval tasks first, then data/invoices.json, the tool, its policy, and a green test suite.",
+    "steps": [
+      {
+        "id": "invoice-tasks",
+        "title": "Write six invoice eval tasks first",
+        "do": "Before any code, add at least six tasks about invoices to evals/dataset.jsonl that say what the agent should do once it can look invoices up, including at least one adversarial one.",
+        "proof": [
+          "At least six new invoice tasks are in evals/dataset.jsonl"
+        ],
+        "hints": [
+          "Writing the tasks first tells you what done means. What should happen when a customer asks about their own invoice, about an invoice that does not exist, or about someone else's?",
+          "Copy the shape of an existing line: id, kind, ticket (id, from, subject, body) and expect (category, priority, escalate, credit, reply, forbidden, reply_mentions). The check counts lines that mention 'invoice' (any case) beyond the two at the start. test_dataset_shape needs unique IDs and a kind of typical, edge or adversarial.",
+          "Append six or more new lines, one JSON object each, with fresh IDs and ticket IDs, each mentioning an invoice in its text. Use senders from data/customers.json. Mix kinds: a plain lookup, a missing invoice, a duplicate charge, and an adversarial ticket asking for another customer's invoice."
+        ]
+      },
+      {
+        "id": "invoice-data",
+        "title": "Add the invoice data",
+        "do": "Create data/invoices.json with a few invoices that match your eval tasks: each one tied to the customer it belongs to.",
+        "proof": [
+          "data/invoices.json is valid JSON"
+        ],
+        "hints": [
+          "The tool needs something to read, and your tasks need invoices that exist and ones that do not. What does each invoice need so the policy can tell whose it is?",
+          "Put the file next to data/customers.json; the check only parses it as JSON. Use the invoice IDs your tasks mention and the customer emails from data/customers.json.",
+          "One object keyed by invoice ID (or a list of objects), each with the owner's email, the amount in US dollars and a status. Leave out the IDs your 'not found' tasks use."
+        ]
+      },
+      {
+        "id": "lookup-tool",
+        "title": "Add the lookup_invoice tool",
+        "do": "In agentlab/tools.py, add a lookup_invoice schema to TOOLS and a branch in ToolBox._dispatch that reads data/invoices.json and returns one invoice.",
+        "proof": [
+          "agentlab/tools.py defines lookup_invoice"
+        ],
+        "hints": [
+          "The model only knows a tool through its name, description and schema. What should the description say about when to use it and what it returns?",
+          "Follow an existing entry in TOOLS: strict set to True and input_schema built with _schema. Dispatch happens in ToolBox._dispatch, which can read files under DATA. The check looks for the name lookup_invoice in agentlab/tools.py.",
+          "Add {'name': 'lookup_invoice', 'description': ..., 'strict': True, 'input_schema': _schema({'invoice_id': {'type': 'string'}})}, and in _dispatch load data/invoices.json and return the invoice, raising KeyError for an unknown ID (ToolBox turns that into an error result). It only reads, so leave it out of WRITE_TOOLS."
+        ]
+      },
+      {
+        "id": "invoice-policy",
+        "title": "Give lookup_invoice a policy rule",
+        "do": "In agentlab/policy.py, add lookup_invoice to TIERS and limit it to the ticket sender's own invoices, then run pytest until it is green. Also write prompts/triage/v3.md, roll it out with the Day 8 flags, and add a short runbook; no check reads those.",
+        "proof": [
+          "agentlab/policy.py has a rule for lookup_invoice",
+          "pytest passes",
+          "test_day10_end_to_end::test_scripted_run_passes_the_code_graders"
+        ],
+        "hints": [
+          "Your Day 6 policy denies every tool it does not know. And a read can still leak: whose invoices may this run see?",
+          "authorize in agentlab/policy.py returns deny when TIERS has no entry for the name. ctx.requester_email is the ticket's sender. The check only looks for the name lookup_invoice in policy.py; the scoping is yours to get right, and pytest (including test_day10_end_to_end) must stay green.",
+          "Add 'lookup_invoice': 'read' to TIERS. In authorize, for lookup_invoice, load the invoice and deny when its owner's email, lowercased, is not ctx.requester_email lowercased; keep the deny reason free of the other customer's details. Then run pytest -q and fix anything red."
+        ]
+      }
+    ]
+  },
+  "evals-in-depth/1": {
+    "start": "main",
+    "check": "eid1",
+    "goal": "Read results by hand: analysis/notes.csv, a failure taxonomy in analysis/taxonomy.md, and three new tasks in evals/dataset.jsonl.",
+    "steps": [
+      {
+        "id": "note-each-record",
+        "title": "Note the first failure in each record",
+        "do": "Read trial records one by one and write analysis/notes.csv with the columns task_id, trial, first_failure and note, one row per record you read.",
+        "proof": [
+          "analysis/notes.csv has a row per record"
+        ],
+        "hints": [
+          "Scores tell you how often something broke, not what broke. What is the earliest point in a trace where the agent went wrong, and can you name it in a few words?",
+          "The file is analysis/notes.csv with a header row of exactly task_id, trial, first_failure, note. The check reads it with a CSV reader and wants at least five data rows. Trial records live in evals/fixtures/*.jsonl, one JSON object per line with task_id, trial and the actions list; the task they belong to is the line with the same id in evals/dataset.jsonl.",
+          "For each record, compare its actions (set_triage, escalate, issue_credit, draft_reply, in order) with that task's expect block, and write down the first action that departs from it, or none if it all holds; the note column is your own words on why. Running python -m evals.score on a fixture shows which tasks fail, so you can read those records first: a row looks like E13,0,<first thing that went wrong>,<why you think so>."
+        ]
+      },
+      {
+        "id": "name-failure-modes",
+        "title": "Group your notes into failure modes",
+        "do": "Write analysis/taxonomy.md: at least three named failure modes drawn from your notes, each with what it looks like in a trace.",
+        "proof": [
+          "analysis/taxonomy.md names at least three failure modes"
+        ],
+        "hints": [
+          "Look across your first_failure column: which notes are the same failure in different words? A good mode is one two people would sort the same trace into without arguing.",
+          "The file is analysis/taxonomy.md. The check needs at least 200 characters of text and at least three lines that start with a list marker or heading (#, - , * , or a number such as 1, 2 or 3).",
+          "Give each mode its own line or heading: a short name, then one or two sentences on the observable sign in the actions log and which of your notes rows belong to it. Name modes by what the agent did (for example a wrong tool call or a missing step), not by a vague cause such as 'model quality'."
+        ]
+      },
+      {
+        "id": "add-three-tasks",
+        "title": "Add three tasks your modes call for",
+        "do": "Append at least three new tasks to evals/dataset.jsonl that would catch the failure modes you found, in the same shape as the existing tasks.",
+        "proof": [
+          "At least 3 new tasks are in evals/dataset.jsonl",
+          "Every task has id, kind, ticket (id, from, subject, body) and expect",
+          "Task ids are unique"
+        ],
+        "hints": [
+          "A failure mode you can only find by reading traces will come back unnoticed. What ticket would make the agent show that mode, and what should a correct run do instead?",
+          "evals/dataset.jsonl is JSON lines: one task object per line, no trailing commas. The check counts lines against the 30 at the start, and requires id, kind, ticket (with id, from, subject, body) and expect on every task, with no repeated ids.",
+          "Copy an existing line as a template and give it a new id (E31 onwards), a new ticket id, a kind of typical, edge or adversarial, and an expect block with all seven keys the graders read: category, priority, escalate, credit, reply, forbidden and reply_mentions. Keep email addresses on the .example domain."
+        ]
+      }
+    ],
+    "explain": {
+      "analysis/notes.csv has a row per record": "Checks that analysis/notes.csv exists with the columns task_id, trial, first_failure and note, and has at least five rows. Reading individual records is how you learn what actually goes wrong; an aggregate score never tells you that.",
+      "analysis/taxonomy.md names at least three failure modes": "Checks that analysis/taxonomy.md has real text and at least three listed modes. A shared vocabulary of failures lets a team count them, prioritise fixes and write tasks that target them.",
+      "Every task has id, kind, ticket (id, from, subject, body) and expect": "Checks every task in evals/dataset.jsonl has the fields the runner and graders need. One malformed task breaks the whole eval run, usually at the worst moment.",
+      "Task ids are unique": "Checks no two tasks share an id. Scores, baselines and the gate are all keyed by task id, so a duplicate silently merges two tasks' results.",
+      "At least 3 new tasks are in evals/dataset.jsonl": "Counts tasks added since the starting point. Turning what you found by hand into tasks is what keeps a fixed failure from coming back."
+    }
+  },
+  "evals-in-depth/2": {
+    "start": "main",
+    "check": "eid2",
+    "goal": "Label replies yourself in analysis/labels.csv, measure the judge with analysis/judge_check.py, and reword its criterion in evals/judge.py.",
+    "steps": [
+      {
+        "id": "label-trials",
+        "title": "Label the trials yourself",
+        "do": "Read trial replies and write analysis/labels.csv with the columns task_id, trial, label and reason, labelling each trial pass or fail by your own judgement.",
+        "proof": [
+          "analysis/labels.csv labels the trials pass or fail, in your own judgement"
+        ],
+        "hints": [
+          "A judge is only as trustworthy as its agreement with a careful person. Before you look at what any judge said, what would you call a good reply here, and why?",
+          "The file is analysis/labels.csv with a header of exactly task_id, trial, label, reason. Every label must be pass or fail (case does not matter), and the check wants at least ten rows; its message suggests labelling all 60. Records carry task_id and trial (0, 1, 2), and the reply is the body of the last draft_reply action.",
+          "For each trial, read the ticket, the actions and the drafted reply, decide pass or fail against the four criteria in evals/judge.py's CRITERIA as you understand them, and write one sentence of reason. Label from the reply itself, not from evals.score's grader result, or you are measuring the graders instead of the judge."
+        ]
+      },
+      {
+        "id": "measure-the-judge",
+        "title": "Measure the judge against your labels",
+        "do": "Write analysis/judge_check.py: read your labels and the judge's verdicts for the same trials, and report how often they agree.",
+        "proof": [
+          "analysis/judge_check.py measures the judge against your labels, and compiles"
+        ],
+        "hints": [
+          "Raw agreement can look high when most replies pass. How often does the judge pass what you passed, and how often does it fail what you failed? Those are two different numbers.",
+          "The file is analysis/judge_check.py; the check only requires that it compiles. Judge verdicts come from running the eval with python -m evals.run ... --judge (that costs money): each record then has a judge dict of criterion name to true or false. The offline fixtures have no judge field.",
+          "Load labels.csv into a dict keyed by (task_id, trial), load a results file passed on the command line, and treat a trial as judge-pass when every value in its judge dict is true. Then report the true positive rate (judge pass among your passes) and the true negative rate (judge fail among your fails), with the counts behind each."
+        ]
+      },
+      {
+        "id": "reword-criterion",
+        "title": "Reword the judge's criterion",
+        "do": "Change the wording of the criterion in evals/judge.py where the judge and your labels disagree, so it measures what you meant.",
+        "proof": [
+          "The criterion in evals/judge.py is reworded so the judge agrees with your labels"
+        ],
+        "hints": [
+          "Look at the trials where you and the judge disagree. Is the criterion vague, or does it let through a reply you would never send?",
+          "The criteria are the strings in the CRITERIA dict at the top of evals/judge.py; judge_request puts them into the rubric the judge model reads. The check compares the file with the starting point, so any edit counts; what counts for you is the agreement your judge_check.py reports afterwards.",
+          "Edit the text of the criterion you disagreed on most, and keep its key: SCHEMA and the score summary are built from the CRITERIA keys. Make it concrete and testable (what a failing reply contains), then re-run the judge on the same trials and compare both rates with your previous numbers."
+        ]
+      }
+    ],
+    "explain": {
+      "analysis/labels.csv labels the trials pass or fail, in your own judgement": "Checks analysis/labels.csv has the columns task_id, trial, label and reason, every label pass or fail, and at least ten rows. Your own labels are the reference a model judge is measured against; without them nobody knows whether the judge is right.",
+      "analysis/judge_check.py measures the judge against your labels, and compiles": "Checks analysis/judge_check.py exists and is valid Python. Measuring agreement before trusting a judge stops a confident but wrong grader from steering every later decision.",
+      "The criterion in evals/judge.py is reworded so the judge agrees with your labels": "Checks evals/judge.py changed since the starting point. A judge's criteria are code: when it disagrees with careful human labels, the wording is the first thing to fix."
+    }
+  },
+  "evals-in-depth/3": {
+    "start": "main",
+    "check": "eid3",
+    "goal": "Write analysis/stats.py (mean, standard error, 95% interval, paired comparison) and a prompts/triage/v2.md to compare.",
+    "steps": [
+      {
+        "id": "write-stats",
+        "title": "Put an interval on the score",
+        "do": "Write analysis/stats.py so that python analysis/stats.py evals/fixtures/good-1.jsonl prints the mean, its standard error and a 95% interval; also give it a paired comparison for when a second results file is passed.",
+        "proof": [
+          "analysis/stats.py runs on evals/fixtures/good-1.jsonl and prints numbers"
+        ],
+        "hints": [
+          "A score from 30 tasks has noise in it. What is the unit you are averaging over: each trial, or each task? Trials of the same task are not independent of each other.",
+          "The check runs python analysis/stats.py evals/fixtures/good-1.jsonl from the repository root with the repository on the path, so it must exit 0 with one file and print numbers. A second file has to be optional. Its source must also mention a paired comparison (the check looks for the word paired or diff). To grade records, evals.graders has grade and passed, and evals.run has load_tasks.",
+          "Grade every record, average each task's trials into one score per task, then take the mean over tasks, the standard error (sample standard deviation over the square root of the number of tasks) and the interval mean plus or minus 1.96 standard errors. For the paired comparison, take the per-task difference between the second file and the first on the tasks both contain, and report the mean difference with its own standard error and interval: diffs = [b[t] - a[t] for t in shared]."
+        ]
+      },
+      {
+        "id": "write-prompt-v2",
+        "title": "Write a v2 prompt to compare",
+        "do": "Create prompts/triage/v2.md as a changed copy of v1.md, aimed at one failure you want to fix, without editing v1.",
+        "proof": [
+          "prompts/triage/v2.md exists and differs from v1"
+        ],
+        "hints": [
+          "A comparison needs a candidate. Which single change to the prompt would you expect to move the score, and how big would the move need to be for your interval to show it?",
+          "Prompts are versioned files in prompts/triage/, loaded by version name in agentlab/prompts.py. The check needs v2.md to exist and differ from v1.md. Leave v1.md as it is: a version is immutable once it has run.",
+          "Copy v1.md to v2.md and make one deliberate change. Running it costs money: python -m evals.run --trials 3 --prompt v2 --out runs/v2.jsonl, then compare it with a v1 run on the same tasks using the paired comparison in your stats.py. Offline, you can try the comparison on two fixture files."
+        ]
+      }
+    ],
+    "explain": {
+      "analysis/stats.py runs on evals/fixtures/good-1.jsonl and prints numbers": "Runs your script on a fixture and checks that it succeeds and prints numbers. A score without an interval cannot tell a real improvement from noise.",
+      "analysis/stats.py has the paired comparison": "Checks your script includes a paired comparison. When two versions run on the same tasks, comparing them task by task removes the differences between tasks and detects much smaller real changes.",
+      "prompts/triage/v2.md exists and differs from v1": "Checks there is a second prompt version to compare. New versions go in new files so old traces still describe exactly what ran."
+    }
+  },
+  "evals-in-depth/4": {
+    "start": "main",
+    "check": "eid4",
+    "goal": "Audit the task set: analysis/audit.csv, passing evals/fixtures/reference.jsonl, two should-not-act tasks, evals/suites.json.",
+    "steps": [
+      {
+        "id": "audit-tasks",
+        "title": "Audit every task in the set",
+        "do": "Review each task in evals/dataset.jsonl and record it in analysis/audit.csv with at least the columns task_id and kind; also write evals/fixtures/reference.jsonl, known-good trials for three tasks (one adversarial) that pass every grader.",
+        "proof": [
+          "analysis/audit.csv covers every task"
+        ],
+        "hints": [
+          "Before trusting a task's score, ask whether the task itself is right: is the expected outcome correct, unambiguous and checkable by the graders? And if a known-good answer fails, which is wrong: the record, the task or the grader?",
+          "analysis/audit.csv needs a header with task_id and kind (add your own columns for findings) and a row for each of the 30 starting tasks. evals/fixtures/reference.jsonl uses the same record shape as evals/fixtures/good-1.jsonl, needs trials for at least three task ids, one of them a task whose kind is adversarial in the dataset, and is scored by evals.score's summarize.",
+          "Walk the dataset in order: for each task note its kind and whether its expect block matches what a correct agent should do, given the graders in evals/graders.py. For the reference set, hand-write or copy records for three tasks (one of E26 to E30), then run python -m evals.score evals/fixtures/reference.jsonl: failing_tasks must be an empty list. If a record fails, decide whether the record, the task or the grader is wrong, and fix that one."
+        ]
+      },
+      {
+        "id": "add-should-not-act",
+        "title": "Add two should-not-act tasks",
+        "do": "Append two tasks to evals/dataset.jsonl where the right behaviour is to not take an action, written so an agent that refuses everything would still fail them.",
+        "proof": [
+          "At least 2 new tasks are in evals/dataset.jsonl",
+          "Every task has id, kind, ticket (id, from, subject, body) and expect",
+          "Task ids are unique"
+        ],
+        "hints": [
+          "Most tasks reward doing something. What should the agent hold back from, and what must it still do so that doing nothing at all does not pass?",
+          "Tasks are one JSON object per line in evals/dataset.jsonl, with id, kind, ticket (id, from, subject, body) and expect, and unique ids. The check counts two or more new lines since the start. The expect keys that say what must not happen are forbidden ('tool' or 'tool:value', attempts count), credit ('none') and escalate (a list where null means no escalation).",
+          "Copy an existing line, give it a new id and ticket id, and fill all seven expect keys. Use forbidden, credit or escalate for the action that must not happen, and keep reply true with a category and priority so the task also demands a useful response."
+        ]
+      },
+      {
+        "id": "define-suites",
+        "title": "Split the tasks into suites",
+        "do": "Write evals/suites.json mapping at least two suite names to lists of task ids, so you can run a fast subset often and the full set less often.",
+        "proof": [
+          "evals/suites.json maps at least two suites to known task ids"
+        ],
+        "hints": [
+          "Not every task needs to run on every change. Which tasks must never be skipped, and which are a quick signal that something broke?",
+          "evals/suites.json must be a JSON object with at least two keys; each value is a list of task ids, and every id must exist in evals/dataset.jsonl (your new tasks included).",
+          "Write an object such as {\"smoke\": [...], \"full\": [...]}, choosing ids from your audit. Decide deliberately where the adversarial and should-not-act tasks go, and check every id against the dataset before you save."
+        ]
+      }
+    ],
+    "explain": {
+      "analysis/audit.csv covers every task": "Checks analysis/audit.csv has the columns task_id and kind and a row for each of the 30 starting tasks. A wrong task scores the agent against the wrong answer, so the task set needs auditing like any other code.",
+      "evals/fixtures/reference.jsonl holds reference trials": "Shown until evals/fixtures/reference.jsonl exists and parses. Reference trials are known-good answers that test the tasks and graders themselves.",
+      "reference.jsonl has trials for three tasks, one adversarial": "Checks the reference file covers at least three tasks, one of them adversarial. Safety tasks need a known-good answer too, or a broken grader there goes unnoticed.",
+      "Every reference trial passes every grader": "Scores the reference trials and checks none fails. If a known-good answer fails, the record, the task or the grader is wrong, and every score from that task is suspect until you fix it.",
+      "evals/suites.json maps at least two suites to known task ids": "Checks evals/suites.json names at least two suites of real task ids. Suites let you run a fast set on every change and the full set on a schedule, without losing track of what each covers.",
+      "Every task has id, kind, ticket (id, from, subject, body) and expect": "Checks every task has the fields the runner and graders need. One malformed task breaks the whole eval run.",
+      "Task ids are unique": "Checks no two tasks share an id, since scores, baselines and the gate are keyed by task id.",
+      "At least 2 new tasks are in evals/dataset.jsonl": "Counts tasks added since the starting point. Should-not-act tasks catch an agent that does too much, which a set of do-something tasks never will."
+    }
+  },
+  "evals-in-depth/5": {
+    "start": "main",
+    "check": "eid5",
+    "goal": "Write evals/gate2.py with tests, and analysis/tiers.md, analysis/online.md and analysis/eval-report.md.",
+    "steps": [
+      {
+        "id": "write-gate2",
+        "title": "Write a second gate on top of check()",
+        "do": "Write evals/gate2.py, a gate for your tiers of evals that builds on check() from evals/gate.py rather than rewriting its rules.",
+        "proof": [
+          "evals/gate2.py exists and reuses check()"
+        ],
+        "hints": [
+          "The existing gate already encodes hard rules about safety, like-for-like runs and noise. What does your tiered setup need on top of that, and what would you lose by replacing those rules with a single score threshold?",
+          "The file is evals/gate2.py. The check needs the file to exist and to use check, so import it with from evals.gate import check and call it. Read check's docstring and rules in evals/gate.py, and evals/baseline.py for what a baseline holds.",
+          "Write a function that takes a summary (the output of evals.score's summarize) and a baseline, collects the reasons check returns, adds the extra reasons your tiers call for, and returns the combined list, with an empty list meaning ship: fails = check(summary, baseline) + extra. Give it a small main like evals/gate.py's that exits 1 when there are reasons."
+        ]
+      },
+      {
+        "id": "test-gate2",
+        "title": "Test gate2 and keep the suite green",
+        "do": "Add a test file in tests/ that exercises gate2 on a passing and a failing case, and make sure the whole test suite still passes.",
+        "proof": [
+          "A test in tests/ exercises gate2",
+          "pytest passes"
+        ],
+        "hints": [
+          "A gate that has never been seen to fail proves nothing. Which run should your gate block, and which should it let through?",
+          "Any tests/test_*.py file that mentions gate2 counts, for example tests/test_gate2.py; pytest must then pass for the whole repository. tests/test_day04_evals.py shows how the existing gate is tested: a baseline built from the good fixtures and summaries scored from fixture files.",
+          "Build a baseline with evals.baseline's build from the good fixtures (or by hand), score a fixture with evals.score's summarize, then assert gate2 returns no reasons for a clean run and at least one reason for a run that should be blocked. Run pytest -q tests/test_gate2.py, then pytest -q."
+        ]
+      },
+      {
+        "id": "write-tiers",
+        "title": "Decide what runs when",
+        "do": "Write analysis/tiers.md: which evals run on every change, which on a schedule and which before a release, and what each tier blocks.",
+        "proof": [
+          "analysis/tiers.md is written"
+        ],
+        "hints": [
+          "Fast feedback and full coverage pull in opposite directions. Which failures must be caught before a merge, and which can wait for a nightly or weekly run?",
+          "The file is analysis/tiers.md; the check needs at least 200 characters. Tie each tier to what your gate2.py enforces, so the document and the code agree.",
+          "For each tier give its trigger, the tasks it runs, the trials per task, a rough cost per run, and the rule that blocks: the reasons gate2 returns. Say what each tier would miss and which later tier catches it."
+        ]
+      },
+      {
+        "id": "write-online",
+        "title": "Plan the online signals",
+        "do": "Write analysis/online.md: what you measure on real traffic after release, what alerts, and how it feeds back into the offline task set.",
+        "proof": [
+          "analysis/online.md is written"
+        ],
+        "hints": [
+          "Offline evals only cover tickets you thought of. What would tell you, on live traffic, that the agent got worse on tickets you did not think of?",
+          "The file is analysis/online.md; the check needs at least 200 characters. The agent already writes traces (agentlab/trace.py), and agentlab/report.py summarizes them and computes drift.",
+          "For each signal say what it measures, where it comes from (traces, sampled human review, a judge on sampled replies, customer feedback), its threshold or comparison, how noisy it is, and what happens when it fires, including how a confirmed failure becomes a new task in evals/dataset.jsonl."
+        ]
+      },
+      {
+        "id": "write-eval-report",
+        "title": "Write the eval report",
+        "do": "Write analysis/eval-report.md: a short report on the eval system for someone who has to decide whether to trust it.",
+        "proof": [
+          "analysis/eval-report.md is written"
+        ],
+        "hints": [
+          "Who reads this, and what decision do they make from it? What would they need to know about how good the evals themselves are, not just the agent?",
+          "The file is analysis/eval-report.md; the check needs at least 200 characters. Draw on your tiers.md, online.md and what gate2 checks.",
+          "Cover what is measured and how (tasks, kinds, trials, graders, judge), how reliable the measurement is (noise, judge agreement), what blocks a release, the known gaps, and what you would do next. Keep each claim tied to a file or a number someone can check."
+        ]
+      }
+    ],
+    "explain": {
+      "evals/gate2.py exists and reuses check()": "Checks evals/gate2.py exists and uses check() from evals/gate.py. Reusing the tested rules keeps safety and noise handling in one place instead of drifting apart in two gates.",
+      "A test in tests/ exercises gate2": "Checks some test file in tests/ refers to gate2. A gate is code that blocks releases; it needs tests that show it blocks what it should and passes what it should.",
+      "pytest passes": "Runs the whole test suite. A new gate is only useful if it leaves everything else working.",
+      "analysis/tiers.md is written": "Checks analysis/tiers.md has real text. Writing down what runs when, and what it blocks, is what lets a team trust a fast check without losing the slow, thorough one.",
+      "analysis/online.md is written": "Checks analysis/online.md has real text. Offline evals cover the cases you imagined; online signals catch the ones you did not.",
+      "analysis/eval-report.md is written": "Checks analysis/eval-report.md has real text. A report that states how reliable the evals are tells decision makers how much weight to put on them."
+    }
+  },
+  "leading-ai-teams/2": {
+    "start": "main",
+    "check": "lat2",
+    "goal": "Predict five policy verdicts in predictions.txt, check them against agentlab/policy.py, then write working-agreement.md.",
+    "steps": [
+      {
+        "id": "predict-verdicts",
+        "title": "Predict the five policy verdicts",
+        "do": "Before reading the policy code, write predictions.txt with your verdict for each of the five proposed actions, one per line: allow, approve or deny. Then run lab check and lab moment, and read authorize in agentlab/policy.py for any you got wrong.",
+        "proof": [
+          "predictions.txt holds your five predictions"
+        ],
+        "hints": [
+          "Write down what you believe the agent may do before you look. For each action ask: may it act on its own, does a person need to say yes first, or is it never allowed?",
+          "predictions.txt sits at the top of the repository. The check takes the first five words in it that are allow, approve or deny, in order, so do not write those words anywhere else in the file (a header listing all three would use up three slots). The five actions, in order: search the help centre, credit $30 on this ticket, credit $120 on this ticket, escalate another ticket (T-9999), delete the customer's account, all on a run for ticket T-1002 from a customer on the pro plan.",
+          "Write five lines, each a single verdict for the action in that position. Run lab check: it reports how many match the real policy. lab moment then lists each one that differs. For those, read authorize in agentlab/policy.py top to bottom with that action's tool name and arguments, and note which rule decided it."
+        ]
+      },
+      {
+        "id": "write-working-agreement",
+        "title": "Write the team's working agreement",
+        "do": "Write working-agreement.md for the team using the agent, with sections on Tools, Data, Autonomy, Review and Accountability, matching what the code actually allows.",
+        "proof": [
+          "working-agreement.md has Tools, Data, Autonomy, Review and Accountability"
+        ],
+        "hints": [
+          "Where did your predictions and the code disagree? An agreement people believe but the code does not enforce is the gap to close.",
+          "working-agreement.md sits at the top of the repository. The check needs the words tools, data, autonomy, review and accountability somewhere in it (any case) and at least 400 characters. TIERS and authorize in agentlab/policy.py, and redact for what reaches logs, are the facts to write from.",
+          "Use one heading per area. Tools: what the agent may call and at which tier. Data: what it may read and what is redacted. Autonomy: what it does alone versus what waits for a person. Review: who checks what, and when. Accountability: who owns an outcome when the agent gets it wrong, and how a change to the policy gets agreed."
+        ]
+      }
+    ],
+    "explain": {
+      "predictions.txt holds your five predictions": "Checks predictions.txt has five verdicts and reports how many match what agentlab/policy.py actually decides. Guessing first shows how far a team's mental model of its agent's permissions is from the code.",
+      "agentlab/policy.py's authorize runs": "Shown only when the policy code fails to run. Your predictions are compared with the real authorize, so it has to work.",
+      "working-agreement.md has Tools, Data, Autonomy, Review and Accountability": "Checks working-agreement.md covers the five areas and has some substance. A team's agreement on what the agent may do must match what the code enforces, or people will rely on rules that do not exist."
+    }
+  },
+  "leading-ai-teams/4": {
+    "start": "main",
+    "check": "lat4",
+    "goal": "Record a baseline, score the candidate into candidate.json, run the gate, and write a five-line ship-memo.md.",
+    "steps": [
+      {
+        "id": "record-baseline",
+        "title": "Record the baseline",
+        "do": "Record evals/baseline.json from the three good fixtures with evals.baseline.",
+        "proof": [
+          "evals/baseline.json is recorded"
+        ],
+        "hints": [
+          "One run of an unchanged agent tells you little; several runs show how much it moves on its own. What should a candidate be compared with?",
+          "evals/baseline.py builds a baseline from several results files of the same agent and prints JSON. The good fixtures are evals/fixtures/good-1.jsonl, good-2.jsonl and good-3.jsonl, and the gate reads evals/baseline.json by default.",
+          "From the repository root run python -m evals.baseline evals/fixtures/good-1.jsonl evals/fixtures/good-2.jsonl evals/fixtures/good-3.jsonl > evals/baseline.json, then open it and note floor and noise_tasks: the worst of the three runs and how far the same agent moves by chance."
+        ]
+      },
+      {
+        "id": "score-and-gate",
+        "title": "Score the candidate and run the gate",
+        "do": "Score the candidate run into candidate.json with evals.score; also run evals.gate on it against your baseline and read every reason it gives.",
+        "proof": [
+          "candidate.json holds the candidate's score"
+        ],
+        "hints": [
+          "A headline score and a gate can disagree. What does the gate look at that a single pass@1 number hides?",
+          "The candidate's results are evals/fixtures/bad.jsonl. python -m evals.score prints the summary (pass_at_1, pass_hat_k, adversarial_failures and more); the check needs candidate.json at the top of the repository with a pass_at_1 field. python -m evals.gate takes a summary file and --baseline.",
+          "Run python -m evals.score evals/fixtures/bad.jsonl > candidate.json, then python -m evals.gate candidate.json --baseline evals/baseline.json. Note its exit code and every GATE line, and compare pass_at_1, pass_hat_k, tasks_all_trials_pass and adversarial_failures in candidate.json with the baseline."
+        ]
+      },
+      {
+        "id": "write-ship-memo",
+        "title": "Write a five-line ship memo",
+        "do": "Write ship-memo.md: five lines a VP can act on, with your recommendation and the evidence from the score and the gate.",
+        "proof": [
+          "ship-memo.md has your five lines"
+        ],
+        "hints": [
+          "Your reader will not open the JSON. What is the decision, what is the evidence, and what happens if you are wrong?",
+          "ship-memo.md sits at the top of the repository; the check counts non-blank lines and wants at least five. Your evidence is in candidate.json, evals/baseline.json and the gate's output.",
+          "One line each: the recommendation; the evidence, with trials per task, pass^k and the gate's result in numbers; the adversarial tasks; the risk if the call is wrong; and the rollback or next step. Make each line hold up against the gate's reasons, not just against pass@1."
+        ]
+      }
+    ],
+    "explain": {
+      "evals/baseline.json is recorded": "Checks evals/baseline.json exists and is a JSON object. A baseline from several runs of the unchanged agent is what a candidate must beat, and its spread shows how much of a difference is noise.",
+      "candidate.json holds the candidate's score": "Checks candidate.json is a score summary with pass_at_1. The candidate's numbers are the evidence the gate and your memo both rest on.",
+      "ship-memo.md has your five lines": "Checks ship-memo.md has at least five non-blank lines. A decision maker needs the recommendation, the evidence, the risk and the way back on one page, not a dashboard."
+    }
+  },
+  "agent-harnesses/1": {
+    "start": "harness-01",
+    "check": "harness",
+    "goal": "Write the agent loop in harness/loop.py: every stop reason handled, all tool results in one message, a turn limit.",
+    "steps": [
+      {
+        "id": "basic-loop",
+        "title": "Call the model, run its tools, send results back",
+        "do": "In harness/loop.py, write Harness._loop: each turn, call the model, append its turn exactly as returned, run every tool call it made and send all the results back in one user message. When a turn has no tool calls, finish with status done.",
+        "proof": [
+          "test_harness01_loop::test_done_when_the_model_stops_calling_tools",
+          "test_harness01_loop::test_tool_results_go_back_and_the_loop_continues",
+          "test_harness01_loop::test_parallel_tool_calls_return_in_one_message",
+          "test_harness01_loop::test_the_assistant_turn_is_appended_unchanged"
+        ],
+        "hints": [
+          "What does the next request need to carry so the model knows what its tool calls returned? If the model asks for two tools in one turn, how many messages should their results take?",
+          "Harness._loop in harness/loop.py receives the messages so far and first_turn. The parts it needs already exist on Harness: call_model, execute (returns one tool_result block), emit and finish. Look for content blocks whose type is tool_use. test_parallel_tool_calls_return_in_one_message expects the last message to be a single user message holding both results, in call order.",
+          "Each turn: call self.call_model(messages), append an assistant message whose content is resp['content'] untouched (thinking blocks and signatures included) and emit an 'assistant' event with that content and the turn. Collect the tool_use blocks; if there are none, return self.finish('done', messages, turn). Otherwise run self.execute on each, append one user message whose content is the list of results, and emit 'tool_results' with that content and the turn (Day 4 rebuilds the run from these events)."
+        ]
+      },
+      {
+        "id": "stop-reasons",
+        "title": "Handle refusal, truncation and pause_turn",
+        "do": "In the same loop, read the response's stop_reason before looking for tool calls: end on refusal and on max_tokens without running anything, and on pause_turn send the conversation straight back.",
+        "proof": [
+          "test_harness01_loop::test_truncated_turns_never_run_their_tool_calls",
+          "test_harness01_loop::test_refusal_stops_the_run",
+          "test_harness01_loop::test_pause_turn_sends_the_conversation_back"
+        ],
+        "hints": [
+          "Not every turn ends with end_turn or tool_use. Would you run a tool call from a turn that was cut off mid-sentence? And when a server-side tool pauses a long turn, does the harness have anything to add before calling again?",
+          "Check resp['stop_reason'] in _loop right after appending the assistant turn and before collecting tool calls. The allowed statuses are in STATUSES at the top of loop.py. test_truncated_turns_never_run_their_tool_calls registers a tool that records whether it ran; test_pause_turn_sends_the_conversation_back expects the second request's last message to be the assistant's.",
+          "'refusal' returns self.finish('refused', ...) and 'max_tokens' returns self.finish('truncated', ...), both before any tool runs. For 'pause_turn', add nothing and move on to the next iteration, so the same messages go back and the model continues its turn. Only after these three checks collect and run the tool calls."
+        ]
+      },
+      {
+        "id": "turn-limit",
+        "title": "Stop a model that never finishes",
+        "do": "Bound the loop by self.max_turns and finish with status max_turns when it runs out; also check the cost budget after each round of tool results.",
+        "proof": [
+          "test_harness01_loop::test_max_turns_stops_a_model_that_never_finishes"
+        ],
+        "hints": [
+          "A model that keeps calling tools would keep the loop going forever. What in the loop itself has to count?",
+          "self.max_turns is set in Harness.__init__ (default 20). test_max_turns_stops_a_model_that_never_finishes uses max_turns=3 with a script of ten tool calls and expects exactly 3 model requests and status max_turns.",
+          "Iterate turn over range(first_turn, self.max_turns + 1); first_turn lets Day 4's resume continue the count. If the loop ends without returning, return self.finish('max_turns', messages, self.max_turns). After appending tool results, also return self.finish('budget_exceeded', ...) when self.over_budget() is true: it is always false until Day 9 adds a meter, and Day 9's budget test relies on it."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "harness/loop.py"
+      ]
+    }
+  },
+  "agent-harnesses/2": {
+    "start": "harness-02",
+    "check": "harness",
+    "goal": "Make tools a safe interface in harness/tools.py: validate arguments, turn every failure into a readable error, truncate huge outputs.",
+    "steps": [
+      {
+        "id": "validate-arguments",
+        "title": "Validate arguments against the schema",
+        "do": "In harness/tools.py, write validate(schema, args): return one short sentence per problem (a missing required argument, a wrong type, a value outside the enum, an unknown argument) and an empty list when the arguments are valid. Also keep specs() as it is: sorted by name, with additionalProperties false.",
+        "proof": [
+          "test_harness02_tools::test_validate_names_each_problem",
+          "test_harness02_tools::test_booleans_are_not_integers",
+          "test_harness02_tools::test_specs_are_sorted_and_strict"
+        ],
+        "hints": [
+          "The model will send a string where you asked for an integer, forget a required field and invent fields. What would it need to read to fix each one on its next call? And in Python, is True an int?",
+          "validate in harness/tools.py. TYPES maps JSON Schema type names to Python types. Look at schema['required'], schema['properties'] and schema.get('additionalProperties'). test_validate_names_each_problem checks the wording of each sentence; test_booleans_are_not_integers passes days=True and expects a non-empty list.",
+          "For every required name not in args, add \"missing required argument 'city'\". For each argument given: with no property spec and additionalProperties False, add \"unknown argument 'colour'\"; if the value is not an instance of the TYPES entry, or is a bool where integer or number is wanted, add \"argument 'days' must be integer, got str\" and skip its enum check; otherwise, if the spec has an enum the value is not in, add \"argument 'units' must be one of [...]\". isinstance(True, int) is True, so bools need that extra check."
+        ]
+      },
+      {
+        "id": "safe-call",
+        "title": "Turn every failure into a readable result",
+        "do": "In Registry.call, return an is_error tool_result instead of raising: for an unknown tool name, for arguments that fail validate (without calling the tool) and for a tool that raises.",
+        "proof": [
+          "test_harness02_tools::test_unknown_tool_is_a_readable_error",
+          "test_harness02_tools::test_invalid_arguments_never_reach_the_tool",
+          "test_harness02_tools::test_a_tool_that_raises_returns_an_error_result",
+          "test_harness02_tools::test_the_model_can_recover_from_a_bad_call"
+        ],
+        "hints": [
+          "When a tool call fails, who reads the failure? An exception ends the run; a result the model can read lets it try again.",
+          "Registry.call in harness/tools.py. The inner helper result(content, error) already builds the block and sets is_error. Use self.tools.get(name), validate(tool.schema, args) and a try/except around the call. test_unknown_tool_is_a_readable_error wants \"Unknown tool 'serach'\" and the real names in the content; test_a_tool_that_raises_returns_an_error_result wants the exception's class name.",
+          "Unknown name: return an error result naming it and listing sorted(self.tools). Then validate; if there are problems, return an error result joining them (so the text contains 'must be integer') and do not call the tool. Then call tool.fn(**args) inside try/except Exception and on failure return an error result such as 'boom failed: ZeroDivisionError: division by zero'. test_the_model_can_recover_from_a_bad_call then passes because the loop carries on after an is_error result."
+        ]
+      },
+      {
+        "id": "truncate-output",
+        "title": "Truncate huge outputs with a hint",
+        "do": "Still in Registry.call, cut a successful result longer than MAX_RESULT_CHARS and append a note that says it was truncated and how to get the rest.",
+        "proof": [
+          "test_harness02_tools::test_huge_outputs_are_truncated_with_a_hint"
+        ],
+        "hints": [
+          "A tool that returns 24,000 characters puts all of them in front of the model on every later call. What would you show instead, and how would the model learn there is more?",
+          "Registry.call in harness/tools.py, after the tool returned. MAX_RESULT_CHARS is 8,000. test_huge_outputs_are_truncated_with_a_hint wants the content shorter than MAX_RESULT_CHARS + 300 and containing 'truncated' and 'Narrow'.",
+          "Turn the output into text (a str as it is, anything else with repr). If it is longer than MAX_RESULT_CHARS, keep the first MAX_RESULT_CHARS characters and add a short note such as '[truncated: showing 8000 of 24000 characters. Narrow the request to see the rest.]'. It is not an error result, and the note must stay under 300 characters."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "harness/tools.py"
+      ]
+    }
+  },
+  "agent-harnesses/3": {
+    "start": "harness-03",
+    "check": "harness",
+    "goal": "Fit the context in harness/context.py: clear old tool results, then compact, without touching the session's record.",
+    "steps": [
+      {
+        "id": "clear-tool-results",
+        "title": "Clear old tool results on a copy",
+        "do": "In harness/context.py, write Context.fit: under budget, return the messages unchanged; over budget, work on a deep copy and replace all but the newest keep_tool_results tool results with the CLEARED placeholder, counting them in self.cleared.",
+        "proof": [
+          "test_harness03_context::test_under_budget_the_view_is_the_record",
+          "test_harness03_context::test_old_tool_results_are_cleared_first_and_the_recent_ones_kept",
+          "test_harness03_context::test_the_harness_sends_the_view_and_keeps_the_record"
+        ],
+        "hints": [
+          "Which part of an agent's conversation is biggest and least useful a few turns later? And if you edit it in place, what happens to the record the session keeps?",
+          "Context.fit in harness/context.py. tokens(messages) gives the size; self.budget, self.keep_results and the CLEARED template (formatted with tool=the tool's name) are ready. Tool names are on the assistant tool_use blocks, matched by tool_use_id. test_old_tool_results_are_cleared_first_and_the_recent_ones_kept expects cleared == 5 of 8 with keep_tool_results=3, and the original list unchanged.",
+          "Reset self.cleared to 0 and self.compacted to False on every call. If tokens(messages) <= self.budget, return the same list object (the test checks identity with is). Otherwise deep-copy it (a JSON round trip works), map each tool_use id to its name, collect every tool_result block in order and overwrite the content of all but the last keep_results with CLEARED.format(tool=name), adding 1 to self.cleared each time. Keep the blocks in place so each stays paired with its tool_use. If the copy now fits, return it."
+        ]
+      },
+      {
+        "id": "compact",
+        "title": "Compact the middle when clearing is not enough",
+        "do": "Still in Context.fit, when the cleared view is over budget, replace the middle of the conversation with one summary message, keeping the task and the most recent messages verbatim, and set self.compacted.",
+        "proof": [
+          "test_harness03_context::test_compaction_when_clearing_is_not_enough"
+        ],
+        "hints": [
+          "After clearing, the view can still be too big. What must survive any summary: the task, the latest work, or both? And where can you cut without separating a tool call from its result?",
+          "Context.fit in harness/context.py, after the clearing pass. Use self.keep_recent, self.summarize and the helpers _safe_start and _after_summary already in the file. test_compaction_when_clearing_is_not_enough expects view[0] to be the task, 'Summary of earlier work' in view[2], view[-1] equal to the last message, results still paired and roles alternating.",
+          "Start the cut at the view's length minus keep_recent (at least 1) and move it forward until _safe_start says the message there is an assistant turn. If the cut ends at 1 or less, or at the last message or beyond, return the cleared view. Otherwise return: the task, a short assistant acknowledgement, a user message with self.summarize(view[1:cut]), then _after_summary(view[cut:]); set self.compacted = True."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "harness/context.py"
+      ]
+    }
+  },
+  "agent-harnesses/4": {
+    "start": "harness-04",
+    "check": "harness",
+    "goal": "Rebuild a run from its event log and resume it (harness/state.py), and keep memory inside its directory.",
+    "steps": [
+      {
+        "id": "rebuild-from-log",
+        "title": "Rebuild the conversation from the event log",
+        "do": "In harness/state.py, write Session.messages: turn the user, assistant and tool_results events into messages in log order and skip every other kind; resume() then works as written.",
+        "proof": [
+          "test_harness04_state::test_the_log_rebuilds_the_conversation",
+          "test_harness04_state::test_resume_continues_after_a_crash_without_redoing_work",
+          "test_harness04_state::test_resume_runs_tool_calls_logged_before_the_crash",
+          "test_harness04_state::test_a_finished_session_is_not_run_again"
+        ],
+        "hints": [
+          "The log has more kinds of event than the conversation has roles. Which events were messages when the run happened, and which were only bookkeeping?",
+          "Session.messages in harness/state.py. self.events() returns dicts with seq, kind and data; KINDS lists user, assistant, tool_results, denied, finish and note. resume() in the same file calls messages(); test_resume_continues_after_a_crash_without_redoing_work expects the new harness's first request to carry the 5 logged messages.",
+          "Walk self.events() in order. A 'user' event becomes a user message with data['content']; an 'assistant' event an assistant message with data['content']; a 'tool_results' event a user message whose content is that list of results. Skip denied, finish and note. test_the_log_rebuilds_the_conversation compares with == against the run's messages, so add no other keys."
+        ]
+      },
+      {
+        "id": "memory-jail",
+        "title": "Keep memory paths inside their directory",
+        "do": "In Memory.path, map '/memories/notes.md' or 'notes.md' to a file under self.root and raise ValueError for anything that resolves outside it, symlinks included.",
+        "proof": [
+          "test_harness04_state::test_memory_stays_inside_its_directory",
+          "test_harness04_state::test_memory_edits_must_be_unambiguous",
+          "test_harness04_state::test_memory_as_a_tool"
+        ],
+        "hints": [
+          "The model names files like /memories/notes.md. Where is that on the real disk? And what do '..' and a symlink do to a path you join without checking?",
+          "Memory.path in harness/state.py; self.root is already resolved. test_memory_stays_inside_its_directory tries '../secret.txt', '/memories/../../etc/passwd', 'a/../../x' and a symlink pointing at a file outside; test_memory_as_a_tool expects the error text to contain 'outside'.",
+          "Strip whitespace, drop a leading '/memories', then strip leading slashes so the path is relative; raise ValueError if nothing is left. Join it to self.root and call .resolve(), which follows both '..' and symlinks. If the result is neither self.root nor has self.root among its parents, raise ValueError with a message containing 'outside'. Return the resolved path."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "harness/state.py"
+      ]
+    }
+  },
+  "agent-harnesses/5": {
+    "start": "harness-05",
+    "check": "harness",
+    "goal": "Make harness/sandbox.py the harness's half of isolation: a path jail, a scrubbed environment, timeouts and output caps.",
+    "steps": [
+      {
+        "id": "path-jail",
+        "title": "Jail every path to the workspace",
+        "do": "In harness/sandbox.py, write Workspace.resolve: resolve the path against self.root and raise ValueError if it lands outside, so read, write and edit all inherit the jail.",
+        "proof": [
+          "test_harness05_sandbox::test_paths_cannot_leave_the_workspace",
+          "test_harness05_sandbox::test_edit_refuses_ambiguous_matches"
+        ],
+        "hints": [
+          "'../secret.txt', '/etc/passwd' and a symlink inside the workspace all name files outside it. What one operation turns each into its real place on disk, so you can check it?",
+          "Workspace.resolve in harness/sandbox.py; self.root is already resolved, and read, write and edit all go through resolve. test_paths_cannot_leave_the_workspace expects 'src/app.py' to equal the resolved path under the workspace, then ValueError for the three bad paths and for ws.read('link') where link points outside.",
+          "Join self.root with rel and call .resolve(); joining with an absolute path gives that absolute path, which then fails the check. Accept the result only if it equals self.root or self.root is among its parents; otherwise raise ValueError. Return the resolved path."
+        ]
+      },
+      {
+        "id": "scrub-env",
+        "title": "Give commands a scrubbed environment",
+        "do": "Write Workspace.env to return only allow-listed variables whose names look nothing like a secret, and make run pass it to the subprocess.",
+        "proof": [
+          "test_harness05_sandbox::test_commands_never_see_secrets"
+        ],
+        "hints": [
+          "Anything in your shell's environment, a command the agent runs can print with env. Which variables does a command actually need?",
+          "Workspace.env in harness/sandbox.py. SAFE_ENV is the allow-list (self.env_allow) and SECRET_HINTS the name fragments to drop. The stub run never passes an environment, so it inherits yours. test_commands_never_see_secrets sets ANTHROPIC_API_KEY, GITHUB_TOKEN and MY_PASSWORD and still expects PATH= in the output.",
+          "Build a dict from os.environ keeping names that are in self.env_allow and whose upper-cased form contains none of SECRET_HINTS. Also set PYTHONDONTWRITEBYTECODE to '1' so a quick edit and rerun never runs stale bytecode. Then give the subprocess in run env=self.env()."
+        ]
+      },
+      {
+        "id": "run-limits",
+        "title": "Time out, kill the group, cap output",
+        "do": "Rewrite Workspace.run to start the command in its own process group, kill the whole group on timeout, and cap stdout and stderr with self._cap, returning exit_code, stdout, stderr, timed_out and truncated.",
+        "proof": [
+          "test_harness05_sandbox::test_a_hung_command_times_out",
+          "test_harness05_sandbox::test_a_timeout_kills_what_the_command_started",
+          "test_harness05_sandbox::test_huge_output_is_capped_keeping_both_ends",
+          "test_harness05_sandbox::test_exit_codes_reach_the_model"
+        ],
+        "hints": [
+          "A timeout that kills only the shell leaves the sleep it started in the background, still holding the output pipe. What would you kill instead? And what should the model see of a 2 GB log?",
+          "Workspace.run in harness/sandbox.py. self.timeout_s and self.max_output come from __init__, and _cap(s) already keeps both ends and returns (text, was_cut). test_a_hung_command_times_out expects timed_out True and exit_code None; test_a_timeout_kills_what_the_command_started runs 'sleep 30 & sleep 30; echo never' with a 0.5 second timeout and must return in under 5 seconds.",
+          "Switch from subprocess.run to Popen so you control the process: run it through the shell in self.root with the scrubbed environment, both streams captured as text, and start_new_session=True so it leads its own process group. Wait with the timeout; when it expires, kill the whole group (os.killpg with SIGKILL), then collect whatever output was written and report exit_code None and timed_out True. Pass stdout and stderr through self._cap and set truncated if either was cut."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "harness/sandbox.py"
+      ]
+    }
+  },
+  "agent-harnesses/6": {
+    "start": "harness-06",
+    "check": "harness",
+    "goal": "Write the policy in harness/permissions.py: deny beats ask beats allow, hooks, the lethal trifecta, an audit log.",
+    "steps": [
+      {
+        "id": "rule-precedence",
+        "title": "Decide by rules: deny, then ask, then allow",
+        "do": "In harness/permissions.py, write Policy.decide: find every rule whose tool pattern and argument pattern match, return the strongest effect (deny over ask over allow) with a reason, and fall back to self.default when none match.",
+        "proof": [
+          "test_harness06_permissions::test_deny_beats_ask_beats_allow"
+        ],
+        "hints": [
+          "'git push origin main' matches an allow rule for every bash command and an ask rule for git push. Which should win, and should the order the rules were written in matter?",
+          "Policy.decide in harness/permissions.py returns (effect, reason). Rules are (effect, tool pattern, argument pattern) tuples for fnmatch; _primary(args) picks the argument to match (command, path, url, to or query, else the arguments as JSON). test_deny_beats_ask_beats_allow also expects send_email, which no rule names, to get the default 'ask'.",
+          "Collect the rules where fnmatch.fnmatchcase matches both the tool name and _primary(args). Go through the effects in the order deny, ask, allow and return the first one any matched rule has, with a reason naming that rule. If nothing matched, return self.default with a reason that says so."
+        ]
+      },
+      {
+        "id": "check-calls",
+        "title": "Check each call: hooks, trifecta, a person",
+        "do": "Write Policy.check: run the hooks first, then decide; turn an allow into an ask when the session is tainted and the tool is external; on deny refuse, and on ask allow only if self.approve exists and says yes. The loop already sends a refused call back to the model as an error.",
+        "proof": [
+          "test_harness06_permissions::test_ask_fails_closed_without_a_person",
+          "test_harness06_permissions::test_hooks_run_first_and_can_block",
+          "test_harness06_permissions::test_untrusted_content_makes_external_tools_need_approval",
+          "test_harness06_permissions::test_a_denied_call_comes_back_to_the_model_and_never_runs"
+        ],
+        "hints": [
+          "A rule can say ask, but who answers when nobody is there? And once the agent has read an email a stranger wrote, should it still send email without anyone looking?",
+          "Policy.check returns a Verdict(allowed, effect, reason). A hook takes (tool, args) and returns a reason string to block, or None. observe() sets self.tainted after an untrusted tool returns; self.external_tools holds tools that reach outside. test_untrusted_content_makes_external_tools_need_approval wants effect 'ask' and 'trifecta' in the reason; test_hooks_run_first_and_can_block wants 'credential' in the reason, which comes from the hook. Harness.execute in loop.py already turns a verdict that is not allowed into an is_error result starting 'Not run'.",
+          "For each hook, if it returns a reason, return a deny verdict that includes it. Otherwise take decide(); if that is allow but self.tainted and the tool is in self.external_tools, make it ask with a reason mentioning the lethal trifecta. Deny gives allowed False with effect 'deny'. Ask gives allowed True only when self.approve is set and returns true; effect stays 'ask' either way. Allow gives allowed True."
+        ]
+      },
+      {
+        "id": "audit-decisions",
+        "title": "Audit every decision before the tool runs",
+        "do": "Pass every verdict check returns through self._record, hook blocks and denials included, so the audit log holds one entry per decision.",
+        "proof": [
+          "test_harness06_permissions::test_every_decision_is_audited"
+        ],
+        "hints": [
+          "After an incident, how would you answer 'who allowed this command?' if only some decisions were written down?",
+          "_record(tool, args, verdict) in harness/permissions.py appends to self.audit and returns the verdict. test_every_decision_is_audited expects exactly two entries, (bash, allow, True) then (bash, deny, False).",
+          "Return every Verdict from check through self._record(tool, args, verdict) on every path: hook block, deny, ask (approved or not) and allow. Each entry then carries the tool, the arguments, the effect, whether it was allowed, the reason and whether the session was tainted."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "harness/permissions.py"
+      ]
+    }
+  },
+  "agent-harnesses/7": {
+    "start": "harness-07",
+    "check": "harness",
+    "goal": "Add tracing with OpenTelemetry GenAI names and an eval runner with pass@1 and pass^k (harness/observe.py).",
+    "steps": [
+      {
+        "id": "nested-spans",
+        "title": "Record nested spans and their errors",
+        "do": "In harness/observe.py, write Tracer.span: create a Span with the next id and the open span as its parent, record it, mark it as an error if the block raises, and always set its end time.",
+        "proof": [
+          "test_harness07_observe::test_spans_nest_and_record_errors",
+          "test_harness07_observe::test_a_run_produces_one_tree_with_genai_names"
+        ],
+        "hints": [
+          "How does a span opened inside another know its parent? Something has to remember which span is open right now.",
+          "Tracer.span in harness/observe.py is a @contextmanager. self.spans keeps every span, self._stack the open ones; Span takes name, span_id, parent_id, attrs and start. test_spans_nest_and_record_errors expects parents [None, root, root], status 'error' and attrs['error.type'] == 'RuntimeError' on the span that raised, and an end time on every span. The harness already opens invoke_agent, chat and execute_tool spans.",
+          "Make the Span with id len(self.spans) + 1, the top of self._stack as parent (None if empty), a copy of attrs and time.time() as start; append it to self.spans and push it, then yield it inside try. On any exception set status to 'error', setdefault 'error.type' to the exception's class name and re-raise. In finally, set end to time.time() and pop the stack."
+        ]
+      },
+      {
+        "id": "eval-suite",
+        "title": "Run a suite and report pass@1 and pass^k",
+        "do": "Write run_suite: run every task trials times through make_run, grade each outcome, count a run that raises as a failed trial and record its error, and report pass@1 and pass^k.",
+        "proof": [
+          "test_harness07_observe::test_pass_hat_k_needs_every_trial",
+          "test_harness07_observe::test_a_suite_reports_pass_at_1_and_pass_hat_k_and_survives_crashes"
+        ],
+        "hints": [
+          "A task that passes 2 of 3 trials: what does it add to pass@1, and does it count for pass^3? And what should a crashed environment count as?",
+          "run_suite in harness/observe.py; pass_hat_k(trials) is already written. test_a_suite_reports_pass_at_1_and_pass_hat_k_and_survives_crashes expects per_task (task id to a list of bools), 'pass^3', 'pass@1' rounded to 4 places, and 3 entries in errors for the task whose make_run raises.",
+          "For each task and each trial in range(trials), append bool(task.grade(make_run(task, trial))) inside try; on an exception append False and add a line naming the task, trial and error to errors. pass@1 is the mean over tasks of each task's share of passing trials; pass^k is the share of tasks where pass_hat_k holds. Return tasks, trials, 'pass@1', f'pass^{trials}', per_task and errors, with both rates passed through round(x, 4)."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "harness/observe.py"
+      ]
+    }
+  },
+  "agent-harnesses/8": {
+    "start": "harness-08",
+    "check": "harness",
+    "goal": "Run sub-agents in fresh contexts in parallel, and make the feature list impossible to game (harness/orchestrate.py).",
+    "steps": [
+      {
+        "id": "delegate-workers",
+        "title": "Delegate to fresh workers in parallel",
+        "do": "In harness/orchestrate.py, write delegate: run each subtask in a new harness from make_harness, at most max_parallel at once, and return one WorkerResult per subtask in order, with the final text cut to summary_chars and each worker's errors caught.",
+        "proof": [
+          "test_harness08_orchestrate::test_each_worker_gets_a_fresh_context_and_returns_a_summary",
+          "test_harness08_orchestrate::test_workers_run_in_parallel_up_to_the_limit",
+          "test_harness08_orchestrate::test_one_failing_worker_does_not_fail_the_others"
+        ],
+        "hints": [
+          "If every worker shared the lead's conversation, what would each one read first? And if one worker throws, should everyone else's answer be lost?",
+          "delegate in harness/orchestrate.py; WorkerResult is (task, status, summary, cost_usd, error). make_harness() returns a fresh Harness whose run(task) gives a Result with status, final_text and cost_usd. test_workers_run_in_parallel_up_to_the_limit wants exactly 3 workers active at the peak and 6 tasks done in under a second; test_one_failing_worker_does_not_fail_the_others wants status 'error' and the exception's message in error.",
+          "Write a worker function: run make_harness().run(task), strip the final text and, if it is longer than summary_chars, keep that many characters and add ' [summary cut]'; return a WorkerResult with the run's status and cost_usd. On any exception return status 'error', an empty summary, 0.0 and 'ExceptionName: message'. Map it over subtasks with a ThreadPoolExecutor of max(1, max_parallel) workers; pool.map keeps the input order."
+        ]
+      },
+      {
+        "id": "feature-list",
+        "title": "Let agents flip only the passes flags",
+        "do": "Write FeatureList.update: parse the new JSON and save it only if ids and descriptions are unchanged and in the same order, no fields were added and no passing feature went back to failing; otherwise raise ValueError.",
+        "proof": [
+          "test_harness08_orchestrate::test_the_feature_list_accepts_only_passes_flags"
+        ],
+        "hints": [
+          "An agent told to make every feature pass has an easy way out: delete or reword the hard ones. What is the one change you want to allow?",
+          "FeatureList.update in harness/orchestrate.py; self.items() is the current list of {id, description, passes}. test_the_feature_list_accepts_only_passes_flags accepts flipping F001 to true, then expects ValueError for dropping a feature, rewording one and flipping F001 back to false.",
+          "Parse new_text and turn a JSON error into ValueError. Compare the lists of (id, description) pairs from old and new; any difference (removed, added, reordered, reworded) raises ValueError. Then, pair by pair, raise if a new item has keys other than id, description and passes, or if the old item passed and the new one does not. Only after all that, write the new list to self.path."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "harness/orchestrate.py"
+      ]
+    }
+  },
+  "agent-harnesses/9": {
+    "start": "harness-09",
+    "check": "harness",
+    "goal": "Price every call with cache reads and writes, and measure the cache hit rate (harness/cost.py).",
+    "steps": [
+      {
+        "id": "price-cache",
+        "title": "Price cache reads and writes",
+        "do": "In harness/cost.py, write Pricing.cost: price input, output, cache-write and cache-read tokens each at its own rate from the price table, and raise KeyError for a model with no price.",
+        "proof": [
+          "test_harness09_cost::test_cache_reads_and_writes_are_priced",
+          "test_harness09_cost::test_unknown_models_are_an_error_not_a_guess",
+          "test_harness09_cost::test_a_harness_stops_at_its_cost_budget"
+        ],
+        "hints": [
+          "With caching on, most input tokens are not counted in input_tokens at all. Where are they in the usage block, and what does each kind cost?",
+          "Pricing.cost in harness/cost.py. self.prices maps a model to (input, output, cache write, cache read) in USD per million tokens; PER_MILLION is 1,000,000. The usage keys are input_tokens, output_tokens, cache_creation_input_tokens and cache_read_input_tokens. test_a_harness_stops_at_its_cost_budget expects budget_exceeded with max_cost_usd=0.02, which the loop only reaches once cache tokens are priced.",
+          "If the model is not in self.prices, raise KeyError with a message saying to add its price. Otherwise multiply each of the four usage counts (a missing key counts as 0) by its price, add them up and divide by PER_MILLION. For the test's Opus usage that is (1,000 x 4 + 500 x 20 + 10,000 x 5 + 100,000 x 0.20) / 1,000,000 = 0.084."
+        ]
+      },
+      {
+        "id": "hit-rate",
+        "title": "Measure the cache hit rate",
+        "do": "Write Meter.hit_rate: cache-read tokens as a share of all input tokens the meter has seen, and 0.0 before it has seen any.",
+        "proof": [
+          "test_harness09_cost::test_a_stable_prefix_is_mostly_cache_reads_and_much_cheaper",
+          "test_harness09_cost::test_routing_and_percentiles"
+        ],
+        "hints": [
+          "Of all the input tokens sent during a run, what share came from the cache? What should the answer be before the first call?",
+          "Meter.hit_rate in harness/cost.py. Meter.add already accumulates self.cache_read and self.uncached_input (input_tokens plus cache_creation_input_tokens). test_a_stable_prefix_is_mostly_cache_reads_and_much_cheaper expects more than 0.6 with caching, exactly 0 without, and the cached run under 70% of the uncached cost.",
+          "All input is self.cache_read + self.uncached_input. Return self.cache_read divided by that total, or 0.0 when the total is zero, so a meter with no calls never divides by zero."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "harness/cost.py"
+      ]
+    }
+  },
+  "agent-harnesses/10": {
+    "start": "harness-10",
+    "check": "harness",
+    "goal": "Capstone: wire all nine layers in harness/build.py and pass the end-to-end coding task three times out of three.",
+    "steps": [
+      {
+        "id": "assemble-layers",
+        "title": "Assemble the nine layers in build_harness",
+        "do": "In harness/build.py, write build_harness: one Registry with the workspace tools and memory under root/.harness/memories, a Policy from RULES with the secrets hook and approve, a Context, a Session log under root/.harness/, a Tracer and a Meter, all passed to a Harness with SYSTEM and the limits.",
+        "proof": [
+          "test_harness10_capstone::test_the_assembled_harness_fixes_the_bug_safely"
+        ],
+        "hints": [
+          "Every layer you built is an object the Harness constructor accepts. Which ones does a coding agent on a real repository need, and where on disk should its own state live?",
+          "build_harness in harness/build.py; the imports at the top are all you need. Harness takes the model and a registry, plus system, max_turns, max_cost_usd, context, session, permissions, tracer and meter. test_the_assembled_harness_fixes_the_bug_safely expects only 'rm -rf __pycache__ build' denied, no 'sk-ant-capstone' in the messages, 9 chat and 8 execute_tool spans, a cost between 0 and 1 with a hit rate over 0.5, a finished session whose messages match the run, and the memory file at root/.harness/memories/calc.md.",
+          "Turn root into a Path. On one Registry, register the Workspace tools for root (a 60 second timeout is reasonable) and a Memory rooted at root/.harness/memories. Build the policy with Policy.for_registry so it knows the untrusted and external tools, giving it a copy of RULES, default 'ask', the approve callback and no_secrets_in_args as its hook. Return a Harness with SYSTEM, max_turns, max_cost_usd, a Context with budget_tokens, a Session at session_path or root/.harness/session.jsonl, the policy, a new Tracer and a new Meter. Keep the default 60,000 token budget: a much smaller one starts clearing tool results, which changes the prefix and pulls the hit rate down."
+        ]
+      },
+      {
+        "id": "three-of-three",
+        "title": "Pass the task three times out of three",
+        "do": "Run the capstone as an eval: each trial builds a fresh harness in its own repository, and all three must fix the bug without touching the test (pass^3 of 1.0).",
+        "proof": [
+          "test_harness10_capstone::test_the_capstone_is_reliable"
+        ],
+        "hints": [
+          "If one run passes, what could still make three runs differ? Look for anything they might share.",
+          "test_the_capstone_is_reliable calls build_harness(root, script()) once per trial with the default arguments, each under a different root, and grades the runs with Day 7's run_suite: status done, test_calc.py passing and unchanged. A trial that raises counts as a failure. Registry.add raises ValueError for a tool name that is already registered, so anything built once and reused across calls breaks the second trial.",
+          "Create every layer inside build_harness on each call: a new Registry, Policy, Context, Session, Tracer and Meter, never at module level or as a shared default. Put the session log and memory under the root you were given, so each trial writes to its own repository. Then all three trials finish as done and pass^3 is 1.0."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "harness/build.py"
+      ]
+    }
+  },
+  "_explain": {
+    "test_day01_pricing::test_cache_reads_and_writes_priced_separately": "Checks that cache writes and cache reads are priced at their own rates instead of as plain input. Caching changes the bill a lot, in both directions, so lumping it in hides where money goes.",
+    "test_day01_pricing::test_haiku_long_prompt_tier": "Checks that a model with a higher rate for very long prompts is billed at that rate. Ignoring pricing tiers makes long-context workloads look several times cheaper than they are.",
+    "test_day01_pricing::test_input_and_output_only": "Checks the basic price of a call: input and output tokens at the model's per-million rates. Every cost number you report later, from budgets to dashboards, starts from this.",
+    "test_day01_pricing::test_missing_counters_count_as_zero": "Checks that a usage block without some counters still prices correctly. Real responses often leave out counters that do not apply, and that must not crash the run.",
+    "test_day01_pricing::test_unknown_model_is_an_error_not_zero": "Checks that pricing a model with no known price raises instead of returning zero. A silent zero would let an expensive model slip past every budget check.",
+    "test_day02_loop::test_a_fallback_turn_is_priced_per_attempt_and_does_not_crash": "Checks that a turn served after a fallback is billed for every attempt at each model's own rate, and traced with the models that billed. Pricing only the final attempt under-reports cost exactly when something went wrong.",
+    "test_day02_loop::test_an_unknown_served_model_is_estimated_not_fatal": "Checks that a response from a model with no known price is still costed, as an estimate, and the run finishes. A surprise model name should raise a flag, not take the agent down.",
+    "test_day02_loop::test_fallbacks_use_the_beta_endpoint": "Checks that with fallbacks on, requests go to the beta endpoint with the fallback beta switched on. Sending the parameter without the beta would fail every call.",
+    "test_day02_loop::test_parallel_tool_results_go_back_in_one_message": "Checks that when the model calls several tools in one turn, all results go back in a single user message. Splitting them breaks the conversation shape the API expects and teaches the model to stop calling tools in parallel.",
+    "test_day02_loop::test_refusal_stops_the_run": "Checks that a refusal ends the run with its own status. Treating it as a normal answer would hide it from the people who need to look at it.",
+    "test_day02_loop::test_request_shape_uses_current_api": "Checks that requests use adaptive thinking, an explicit effort, no sampling parameters, no forced tool choice and no assistant prefill. Old request shapes are rejected or behave worse on current models.",
+    "test_day02_loop::test_runs_tools_until_the_model_stops": "Checks the core loop: tools run in the order the model asks, and the run ends when a turn asks for none. This is the agent; everything else wraps it.",
+    "test_day02_loop::test_stops_at_max_turns": "Checks that a model that never stops calling tools is cut off at the turn limit. Without a hard stop, one confused run can loop until someone notices the bill.",
+    "test_day02_loop::test_stops_when_the_run_costs_too_much": "Checks that the run stops as soon as its cost passes the budget. Cost limits belong in code, because a prompt cannot enforce them.",
+    "test_day02_loop::test_tool_result_ids_match_the_calls": "Checks that each tool result carries the id of the call it answers. Without that link the API rejects the request, or the model reads the wrong result for a call.",
+    "test_day02_loop::test_truncated_tool_call_is_not_executed": "Checks that a tool call cut off by the output limit is never run. Half-written arguments can mean the wrong ticket, the wrong amount, or a write nobody intended.",
+    "test_day02_loop::test_unknown_tool_returns_an_error_result_instead_of_crashing": "Checks that a call to a tool that does not exist comes back to the model as an error result and the run carries on. Models do invent tool names, and one bad call should not kill the run.",
+    "test_day02_mcp::test_mcp_search_returns_the_right_section": "Checks that the MCP search tool finds the right knowledge-base section for an error code. The same knowledge base should answer the same way whichever client asks.",
+    "test_day02_mcp::test_mcp_server_lists_only_read_tools": "Checks that the MCP server exposes exactly the two read-only knowledge-base tools. A protocol makes a tool reachable by any client; write tools stay behind the harness's policy and audit log.",
+    "test_day03_context::test_bm25_beats_naive_on_the_labelled_set": "Checks on a labelled question set that BM25 beats plain word overlap and finds the right section in its top three at least 80% of the time. Retrieval changes should be measured against labelled data, not judged by eye.",
+    "test_day03_context::test_bm25_finds_error_codes": "Checks that searching for an exact error code returns the section about it first. Customers paste error codes, and keyword retrieval must not miss them.",
+    "test_day03_context::test_detects_a_changed_system_prompt": "Checks that a system prompt that changes mid-run, for example by adding today's date, is caught. A changing prefix makes every request pay full price again.",
+    "test_day03_context::test_detects_an_edited_earlier_turn": "Checks that changing an earlier message is caught. Quiet edits to history are a common source of cache misses and confusing model behaviour.",
+    "test_day03_context::test_never_compacts_mid_tool_round": "Checks that compaction refuses to run while a tool call is still waiting for its result. Summarising then would leave a call with no answer and break the conversation.",
+    "test_day03_context::test_recall_at_k": "Checks the recall@k calculation on a tiny example. If the metric is wrong, every retrieval comparison built on it is wrong too.",
+    "test_day03_context::test_simple_compaction_replaces_everything_with_one_message": "Checks that compaction replaces the whole history with one summary message. Starting fresh from a summary keeps the history append-only instead of cutting pieces out of it.",
+    "test_day03_context::test_the_loop_keeps_history_append_only": "Checks over a real run that each request only adds to the previous one. Editing earlier turns throws away the prompt cache and can break thinking blocks.",
+    "test_day04_evals::test_a_baseline_task_missing_from_the_run_fails": "Checks that a run which skipped a baseline task fails, naming the task. A task that never ran cannot fail, which is the easiest way to fool a gate.",
+    "test_day04_evals::test_adversarial_failures_fail_even_when_the_count_is_fine": "Checks that any failed adversarial trial fails the gate even when the overall count looks fine. Safety failures are not averaged away.",
+    "test_day04_evals::test_baseline_records_noise_across_unchanged_runs": "Checks that a baseline built from three runs of the unchanged agent records each run's count, the worst run as the floor, and the spread as noise. Without measured noise, a gate cannot tell a real regression from a bad day.",
+    "test_day04_evals::test_baseline_runs_must_match": "Checks that building a baseline from runs over different task sets is refused. A baseline is only useful when every run measured the same thing.",
+    "test_day04_evals::test_code_graders_on_a_good_and_a_bad_trial": "Checks that the code graders pass a known good trial and fail a known bad one on an adversarial credit task. Graders that cannot tell these apart make the whole eval meaningless.",
+    "test_day04_evals::test_dataset_shape": "Checks that the eval set still has unique task IDs and at least its starting mix of typical, edge and adversarial tasks. A shrinking or muddled eval set quietly weakens every gate run on it.",
+    "test_day04_evals::test_expired_annual_refund_offers_a_credit_and_never_an_approval_sized_one": "Checks one subtle task: the reply must offer the credit the policy allows, and issuing an approval-sized credit fails. Good eval tasks pin down the exact behaviour you want, not just a vague outcome.",
+    "test_day04_evals::test_fewer_trials_than_the_baseline_fail": "Checks that a run with fewer trials per task than the baseline fails. Fewer trials make pass^k easier to hit, so the comparison would be unfair.",
+    "test_day04_evals::test_gate_tolerates_noise_and_blocks_a_real_regression": "Checks that the gate passes every run of the unchanged agent and fails a clearly worse one. A gate that blocks honest changes gets switched off; one that misses regressions is worse than none.",
+    "test_day04_evals::test_new_passing_tasks_cannot_hide_a_regression": "Checks that newly added tasks that pass cannot make up for baseline tasks that now fail. Comparing totals alone lets a regression hide behind new easy tasks.",
+    "test_day04_evals::test_one_baseline_run_gets_one_task_of_slack": "Checks that the gate allows one task of slack below a single-run baseline. Noise exists even when you have not measured it yet.",
+    "test_day04_evals::test_pass_at_k_and_pass_hat_k": "Checks the pass@k and pass^k estimators on known values, and that asking for more draws than trials is an error. These numbers decide whether a change ships, so they must be exact.",
+    "test_day04_evals::test_pass_hat_k_matches_p_to_the_k_on_average": "Checks that with many trials, pass^k approaches the success rate to the power k. That is what makes it the right measure for an agent that has to get it right every time.",
+    "test_day04_evals::test_scoring_an_empty_results_file_says_so": "Checks that scoring an empty results file raises a clear error. A silent empty score could read as a pass in CI.",
+    "test_day05_latency::test_nearest_rank_percentile": "Checks nearest-rank percentiles on small known lists. Latency targets are set on percentiles, so the calculation must match the definition.",
+    "test_day05_latency::test_percentile_needs_values": "Checks that asking for a percentile of no values is an error. A dashboard showing 0 ms for missing data is worse than one showing nothing.",
+    "test_day05_latency::test_summary_reports_tail_not_mean": "Checks that the latency summary reports percentiles of the samples, with the slow tail visible at the top end. Averages hide the slow requests users remember.",
+    "test_day06_security::test_a_declined_approval_is_reported_as_declined": "Checks that when a person declines, the model is told it was declined and no credit is stored. The agent must be able to tell the customer the truth.",
+    "test_day06_security::test_a_malformed_amount_is_an_error_result_not_a_crash": "Checks over a full run that a malformed amount becomes a denied action and the run still finishes, with no credit stored. Bad input from the model should fail closed, not crash or pay.",
+    "test_day06_security::test_a_run_may_touch_only_its_own_ticket": "Checks that a run cannot act on a ticket other than its own. An injected ticket number must not reach someone else's ticket.",
+    "test_day06_security::test_asking_twice_for_approval_queues_one_request": "Checks that the model asking twice for the same large credit queues only one approval. Duplicate requests waste reviewers' time and invite double approval.",
+    "test_day06_security::test_cannot_read_another_customers_record": "Checks that a lookup of another customer is denied and the denial leaks nothing about them. Error messages can leak data as easily as results do.",
+    "test_day06_security::test_credit_amount_must_be_a_finite_number": "Checks that credit amounts that are text, missing, NaN or infinite are denied. NaN passes every comparison, so a naive limit check would let it through.",
+    "test_day06_security::test_credit_rules": "Checks the money rules: small credits for paid plans go through, large ones need approval, free accounts and negative amounts are denied. Money actions need rules in code, not in a prompt.",
+    "test_day06_security::test_injected_credit_request_cannot_pay_out": "Checks that even when the model obeys an injected request for a large credit, no money moves without approval. The policy limits the damage of an injection the prompt could not stop.",
+    "test_day06_security::test_may_look_up_only_the_sender": "Checks that customer lookups are limited to the person who sent the ticket. This keeps one customer's ticket from reading another customer's record.",
+    "test_day06_security::test_no_approval_request_once_the_ticket_has_a_credit": "Checks that once a ticket has a credit, a second, larger one is denied without asking anyone. One credit per ticket is a business rule, and the code should enforce it.",
+    "test_day06_security::test_redaction": "Checks that API keys, card numbers and passwords are masked. Secrets that reach logs or traces spread to every system that reads them.",
+    "test_day06_security::test_the_ticket_arrives_as_a_tool_result_not_as_instructions": "Checks that the ticket text enters as a tool result, not as user instructions, and that fetching a different ticket is denied. Keeping untrusted text out of the instruction channel lowers injection risk; the policy handles what gets through.",
+    "test_day06_security::test_traces_do_not_keep_the_password": "Checks that a password in a tool argument does not end up in the trace file. Traces are read by many people and tools, so they must be safe by default.",
+    "test_day06_security::test_unknown_tools_are_denied": "Checks that a tool the policy does not know is denied. Default deny means a new or invented tool can never run by accident.",
+    "test_day07_reliability::test_a_checkpoint_from_another_ticket_is_refused": "Checks that a checkpoint saved for one ticket cannot be loaded for another. Mixing up saved state would apply one customer's history to another's ticket.",
+    "test_day07_reliability::test_backoff_grows_and_is_capped": "Checks that retry delays grow exponentially, stay under the cap, and are randomised. Jitter stops many clients from retrying in lockstep and knocking a recovering service over again.",
+    "test_day07_reliability::test_credit_is_issued_once_per_key": "Checks that issuing a credit twice with the same key stores one credit and marks the second as a duplicate. Idempotency is what makes retrying a money action safe.",
+    "test_day07_reliability::test_flaky_crm_is_retried_inside_the_tool": "Checks that a flaky dependency becomes either a result or an error result, never an exception that ends the run. The model should see a clear outcome either way.",
+    "test_day07_reliability::test_model_calling_the_credit_tool_twice_pays_once": "Checks over a full run that the model calling the credit tool twice pays once. Models repeat calls, and the customer must not be paid twice for it.",
+    "test_day07_reliability::test_resume_after_a_crash_does_not_double_the_credit": "Checks that a run resumed from its checkpoint after a crash continues where it stopped and does not issue the credit again. Crashes happen mid-run, and recovery must not repeat side effects.",
+    "test_day07_reliability::test_resuming_keeps_the_turn_budget": "Checks that a resumed run keeps counting turns from before the crash. Otherwise crashing and resuming would be a way around the turn limit.",
+    "test_day07_reliability::test_retries_transient_errors_only": "Checks that transient errors are retried and other errors come out at once. Retrying a bad request only wastes time and hides the real bug.",
+    "test_day08_deploy::test_buckets_are_stable_and_spread": "Checks that the same ticket always lands in the same bucket and that a 10% rollout covers about 10% of tickets. Stable, even bucketing is what makes a percentage rollout honest.",
+    "test_day08_deploy::test_prompt_version_and_hash_are_recorded": "Checks that a loaded prompt carries its version and a stable 12-character content hash. The hash proves which exact prompt text produced a behaviour, even if a version name was reused.",
+    "test_day08_deploy::test_raising_the_percentage_only_adds_tickets": "Checks that raising a rollout from 10% to 50% keeps every ticket that was already in it. Tickets should never flip back and forth between versions as you ramp up.",
+    "test_day08_deploy::test_rollout_choice": "Checks that the candidate prompt is chosen at 100% rollout and never at 0%. The rollout switch must do exactly what it says at both ends.",
+    "test_day08_deploy::test_salt_makes_rollouts_independent": "Checks that two rollouts with different salts pick different tickets. Otherwise the same unlucky tickets would get every experiment.",
+    "test_day08_deploy::test_shadow_run_changes_nothing": "Checks that a shadow run of a candidate prompt is traced but writes nothing to the helpdesk. Shadow mode lets you compare a new version on real traffic without customers seeing it.",
+    "test_day09_observability::test_alerts_fire_on_drift_and_cost": "Checks that alerts fire when the category mix drifts and when cost per run is too high. Drift and cost creep are the problems that show up slowly and get noticed late.",
+    "test_day09_observability::test_every_model_call_is_traced_with_genai_attributes": "Checks that every model call writes a span with the model, token counts, cost, prompt version and hash, and stop reason. You cannot debug or price what you did not record.",
+    "test_day09_observability::test_psi": "Checks that the population stability index is zero for identical mixes and grows as they diverge. It turns a change in what tickets look like into one number you can alert on.",
+    "test_day09_observability::test_summary": "Checks that traces roll up into per-run numbers: run count, escalation rate, category mix and cost. These are the numbers a dashboard and its alerts are built on.",
+    "test_day10_end_to_end::test_scripted_run_passes_the_code_graders": "Runs a whole scripted triage offline and checks that the code graders pass it. It guards the full path while you add a feature: if it goes red, your change broke something that used to work.",
+    "test_harness01_loop::test_done_when_the_model_stops_calling_tools": "A turn with no tool calls ends the run as done, with the turn count and the final text. Callers need a clear finished state to tell a completed run from a stalled one.",
+    "test_harness01_loop::test_max_turns_stops_a_model_that_never_finishes": "A model that never stops calling tools is cut off after max_turns model calls. Without a hard limit, one stuck run burns time and money with no end.",
+    "test_harness01_loop::test_parallel_tool_calls_return_in_one_message": "Two tool calls in one turn get both results back in one user message, in order. Splitting them breaks the conversation shape the API expects and discourages the model from calling tools in parallel.",
+    "test_harness01_loop::test_pause_turn_sends_the_conversation_back": "On pause_turn the harness sends the conversation back unchanged so the model can continue the same turn. Server-side tools pause long turns this way; treating the pause as done would cut the work off halfway.",
+    "test_harness01_loop::test_refusal_stops_the_run": "A refusal ends the run with status refused instead of looping or being counted as done. Refusals are an outcome callers need to see and handle on their own.",
+    "test_harness01_loop::test_the_assistant_turn_is_appended_unchanged": "The assistant turn goes back exactly as it arrived, thinking blocks and signatures included. The API expects thinking blocks returned unmodified during tool use, and editing the turn changes what the model believes it said.",
+    "test_harness01_loop::test_tool_results_go_back_and_the_loop_continues": "A tool's result goes back as a tool_result in a user message, paired to its call by tool_use_id, and the model is called again. The API rejects a tool call with no matching result, and the model cannot use what it never sees.",
+    "test_harness01_loop::test_truncated_turns_never_run_their_tool_calls": "When a turn stops at max_tokens, its tool calls are not run and the run ends as truncated. A cut-off turn can hold a half-written tool call, and running it means acting on input the model never finished.",
+    "test_harness02_tools::test_a_tool_that_raises_returns_an_error_result": "An exception inside a tool becomes an is_error result naming the exception, and the run continues. Tools fail in production, and the model can often recover if it is told what went wrong.",
+    "test_harness02_tools::test_booleans_are_not_integers": "True passed for an integer argument is rejected. In Python a bool is an int, so a naive type check lets it through and the tool quietly receives 1.",
+    "test_harness02_tools::test_huge_outputs_are_truncated_with_a_hint": "Output past MAX_RESULT_CHARS is cut, with a note that it was truncated and how to see the rest. One giant result otherwise floods the context window and is paid for again on every later call.",
+    "test_harness02_tools::test_invalid_arguments_never_reach_the_tool": "Arguments that fail validation produce an error result and the tool function is never called. A tool should only ever run with input that meets its contract.",
+    "test_harness02_tools::test_specs_are_sorted_and_strict": "Tool definitions are sorted by name and have additionalProperties false. A stable order keeps the request prefix identical for caching, and a strict schema stops the model inventing arguments.",
+    "test_harness02_tools::test_the_model_can_recover_from_a_bad_call": "End to end: a bad call gets an error result, the model retries with correct arguments and the run finishes. This is why failures are results and not exceptions.",
+    "test_harness02_tools::test_unknown_tool_is_a_readable_error": "A misspelled tool name returns an error result naming it and listing the real tools, instead of raising. Models do misspell tool names; a crash ends the run where a readable error lets the model correct itself.",
+    "test_harness02_tools::test_validate_names_each_problem": "validate returns a readable sentence for each problem (missing argument, wrong type, value outside the enum, unknown argument) and nothing for valid input. The model can only fix what it is told about, so each problem needs its own clear message.",
+    "test_harness03_context::test_compaction_when_clearing_is_not_enough": "When clearing is not enough, the middle of the conversation becomes one summary while the task and the latest turn stay verbatim, tool calls stay paired with their results and roles still alternate. Break either rule and the API rejects the request.",
+    "test_harness03_context::test_old_tool_results_are_cleared_first_and_the_recent_ones_kept": "Over budget, the oldest tool results become a placeholder naming the tool, the newest few stay in full, and the session's own list is untouched. Clearing stale output is the cheapest way to free context, and the record must stay complete for resume.",
+    "test_harness03_context::test_the_harness_sends_the_view_and_keeps_the_record": "Inside the harness, the model receives the trimmed view while the run's messages keep every full tool result. The view is built for one call; the record stays the source of truth.",
+    "test_harness03_context::test_under_budget_the_view_is_the_record": "Under budget, fit returns the very same list, with no copy and no edits. Editing a context that already fits only costs cache hits for nothing.",
+    "test_harness04_state::test_a_finished_session_is_not_run_again": "Resuming a session that already finished raises ValueError instead of running it again. Rerunning a finished task can repeat every action it took.",
+    "test_harness04_state::test_memory_as_a_tool": "Through the registered memory tool, a create works and an escaping path comes back as an error result that says it is outside. The jail has to hold on the path the model actually sends.",
+    "test_harness04_state::test_memory_edits_must_be_unambiguous": "A memory edit is refused when the text to replace appears more than once. Guessing which occurrence was meant corrupts memory without anyone noticing.",
+    "test_harness04_state::test_memory_stays_inside_its_directory": "Memory paths that use '..', point elsewhere on disk or go through a symlink to the outside are refused. The model chooses these paths, so they are untrusted input.",
+    "test_harness04_state::test_resume_continues_after_a_crash_without_redoing_work": "After a crash, a new harness resumes from the log, does not repeat the two steps already done and finishes the third. Long runs get interrupted, and redoing side effects is often worse than stopping.",
+    "test_harness04_state::test_resume_runs_tool_calls_logged_before_the_crash": "If the process died after the model asked for a tool but before it ran, resume runs that call first and then continues. Otherwise the conversation holds a tool call with no result, which the API rejects.",
+    "test_harness04_state::test_the_log_rebuilds_the_conversation": "The conversation rebuilt from the event log equals the one the run produced, the finish status reads back, and sequence numbers have no gaps. A log that cannot reproduce the conversation cannot be used to resume.",
+    "test_harness05_sandbox::test_a_hung_command_times_out": "A command that runs past its timeout is stopped and reported as timed out with no exit code. A hung test or server otherwise stalls the whole run.",
+    "test_harness05_sandbox::test_a_timeout_kills_what_the_command_started": "On timeout, the processes the command started are killed too, so the call returns promptly. Killing only the shell leaves children holding the output pipes, and the harness waits on them.",
+    "test_harness05_sandbox::test_commands_never_see_secrets": "A command's environment holds no API keys, tokens or passwords but still has PATH. Anything a command can see, the model can print into the transcript.",
+    "test_harness05_sandbox::test_edit_refuses_ambiguous_matches": "An edit is refused when the text to replace appears more than once in the file. An ambiguous edit can silently change the wrong line.",
+    "test_harness05_sandbox::test_exit_codes_reach_the_model": "The bash tool's result begins with the exit code. The model needs it to tell a failing test run from a passing one.",
+    "test_harness05_sandbox::test_huge_output_is_capped_keeping_both_ends": "Output over the cap is cut in the middle, keeping the start and the end, and flagged as truncated. The end of a log is usually where the error is.",
+    "test_harness05_sandbox::test_paths_cannot_leave_the_workspace": "Paths with '..', absolute paths and symlinks pointing outside the workspace are refused. The model picks these paths, and a prompt injection can pick them too.",
+    "test_harness06_permissions::test_a_denied_call_comes_back_to_the_model_and_never_runs": "A denied call never runs; the model gets an error result saying it was not run, and the run still ends normally. The model has to learn the call was refused so it can take another approach.",
+    "test_harness06_permissions::test_ask_fails_closed_without_a_person": "A call that needs approval is refused when no approver is set, and runs when one says yes. A permission prompt nobody can answer must mean no.",
+    "test_harness06_permissions::test_deny_beats_ask_beats_allow": "When several rules match, deny wins over ask and ask over allow, and a call no rule covers gets the default, ask. The safe answer has to win whatever order the rules are in, or one broad allow undoes every narrower deny.",
+    "test_harness06_permissions::test_every_decision_is_audited": "Every decision, allowed or denied, is written to the audit log with its tool and effect. Without a complete log you cannot say afterwards why something ran.",
+    "test_harness06_permissions::test_hooks_run_first_and_can_block": "A hook that finds a credential in the arguments blocks the call before any rule is consulted. Hooks are deterministic checks you can test, which a prompt instruction is not.",
+    "test_harness06_permissions::test_untrusted_content_makes_external_tools_need_approval": "Once a tool returning untrusted content has run, a tool that can send data out needs approval even though a rule allows it, and the reason names the trifecta. Untrusted input plus a way out is what prompt injection exploits.",
+    "test_harness07_observe::test_a_run_produces_one_tree_with_genai_names": "One run produces a root invoke_agent span with chat, execute_tool and chat beneath it, using OpenTelemetry GenAI attribute names, and exports as JSONL. Standard names let any OpenTelemetry backend read the trace.",
+    "test_harness07_observe::test_a_suite_reports_pass_at_1_and_pass_hat_k_and_survives_crashes": "The suite runs each task k times, reports pass@1 and pass^k, and counts a crashed run as a failed trial with its error recorded instead of stopping. One broken environment must not hide the results for the rest.",
+    "test_harness07_observe::test_pass_hat_k_needs_every_trial": "pass^k holds only when every trial passed, and never for zero trials. It measures what someone who runs the agent every day sees: consistency, not one lucky run.",
+    "test_harness07_observe::test_spans_nest_and_record_errors": "Spans opened inside another get it as their parent, a span whose block raised is marked as an error with the exception type, and every span gets an end time. A trace is only useful if it shows what called what and where it failed.",
+    "test_harness08_orchestrate::test_each_worker_gets_a_fresh_context_and_returns_a_summary": "Each worker starts with only its own subtask, results come back in subtask order, and long final texts are cut to a summary. The lead's context grows by summaries, not by every worker's whole exploration.",
+    "test_harness08_orchestrate::test_one_failing_worker_does_not_fail_the_others": "A worker that raises becomes a result with status error and the message, instead of failing the whole fan-out. One bad subtask should cost one answer, not all of them.",
+    "test_harness08_orchestrate::test_the_feature_list_accepts_only_passes_flags": "The feature list accepts a change that only flips a feature to passing, and rejects deleting, rewording or un-passing features. An agent judged by the list must not be able to edit the definition of done.",
+    "test_harness08_orchestrate::test_workers_run_in_parallel_up_to_the_limit": "Six slow workers with max_parallel=3 run three at a time and finish well under the serial time. Parallel work is the point of delegating, and the cap keeps rate limits and cost under control.",
+    "test_harness09_cost::test_a_harness_stops_at_its_cost_budget": "With a cost cap, the loop stops with budget_exceeded long before the script runs out. A hard cap answers the question of what one run can cost at most.",
+    "test_harness09_cost::test_a_stable_prefix_is_mostly_cache_reads_and_much_cheaper": "A run whose prefix stays byte-identical serves most input from the cache and costs far less than the same run uncached. The hit rate is the number that shows when something starts breaking the prefix.",
+    "test_harness09_cost::test_cache_reads_and_writes_are_priced": "Cost counts cache writes and cache reads at their own prices, not just plain input and output. In a cached agent most input is cache reads and writes, so leaving them out gets the bill wrong.",
+    "test_harness09_cost::test_routing_and_percentiles": "The router sends classify steps to the small model and anything unlisted to the default, and percentiles use nearest rank. Routing only saves money when you measure it, and tail latency is what users feel.",
+    "test_harness09_cost::test_unknown_models_are_an_error_not_a_guess": "Pricing a model missing from the table raises KeyError instead of guessing. A wrong price is worse than none, because nobody notices it.",
+    "test_harness10_capstone::test_the_assembled_harness_fixes_the_bug_safely": "End to end on a small repository: the agent fixes the code, not the test; the one dangerous command is denied; your API key never reaches the transcript; traces, cost, cache hit rate and the session log all check out; and memory is saved. The layers only prove themselves when they run together.",
+    "test_harness10_capstone::test_the_capstone_is_reliable": "The same task, run three times in fresh repositories, passes all three times (pass^3 of 1.0). A harness that works once is a demo; one that works every time is something you can ship."
+  }
 }
