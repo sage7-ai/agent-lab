@@ -1,0 +1,236 @@
+"""Maintainer check for the lab guide (labs/catalog.json `steps`, `explain`, `solution`): for every lab, at its real
+starting branch and then at a finished state, `lab check --json` must agree with the guide.
+
+    python scripts/verify_lab_guides.py                         # every lab
+    python scripts/verify_lab_guides.py agent-harnesses/3 ...   # some labs
+    python scripts/verify_lab_guides.py --dump day-04           # the rows `lab check --json` reports, to write a guide
+
+For each lab:
+  1. a git worktree on the lab's starting branch (origin/<start>), marked with `lab init` as the sandbox does;
+  2. `lab check --json` (main's labs/, as in the sandbox): the lab is not yet passed, every step has at least one proof
+     that is not yet green, and every proof names a row that exists;
+  3. the finished state: for code labs, the catalogue's `solution.paths` from main (the reference solution); for the
+     labs main has no solution for (the Day 10 capstone and the written labs), FINISH below writes a minimal stand-in
+     that meets each rule. It is not a good answer, only proof that the rules can be met as the guide describes;
+  4. `lab check --json` again: every check and test passes and every step's proofs are green.
+
+A step's proof is a list of row names: "file::test" (a test row, exact, `*` as a wildcard) or the start of a check
+row's message (check messages end with live counts, so only the start is matched). The browser workspace uses the same
+rule (sage7-site src/learn-app/workspace/guide.ts).
+"""
+from __future__ import annotations
+
+import fnmatch
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LAB = ROOT / "labs" / "lab.py"
+CATALOG = json.loads((ROOT / "labs" / "catalog.json").read_text())
+LABS = {k: v for k, v in CATALOG.items() if not k.startswith("_")}
+
+
+def git(*args: str, cwd: Path = ROOT) -> str:
+    return subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def ref(branch: str) -> str:
+    for cand in (f"origin/{branch}", branch):
+        if subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", "-q", cand], capture_output=True).returncode == 0:
+            return cand
+    raise SystemExit(f"no branch {branch} (git fetch origin first)")
+
+
+def check(work: Path) -> dict:
+    env = {**os.environ, "LAB_REPO": str(work), "PYTHONPATH": str(work), "PYTHONDONTWRITEBYTECODE": "1"}
+    r = subprocess.run([sys.executable, str(LAB), "check", "--json"], cwd=work, env=env, capture_output=True, text=True,
+                       timeout=900)
+    try:
+        return json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        raise SystemExit(f"lab check --json printed no result:\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}")
+
+
+def proof_state(item: str, result: dict) -> bool | None:
+    """True/False for a proof that names a row; None when no row matches (a typo, or a test that was skipped)."""
+    if "::" in item:
+        rows = [t for t in result.get("tests", []) if fnmatch.fnmatchcase(t["name"], item)]
+        return None if not rows else all(t["ok"] for t in rows)
+    rows = [c for c in result.get("checks", []) if c["msg"].startswith(item)]
+    return None if not rows else all(c["ok"] for c in rows)
+
+
+def start_lab(lab_id: str, work: Path) -> None:
+    lab = LABS[lab_id]
+    git("worktree", "add", "--detach", "-f", str(work), ref(lab["start"]))
+    env = {**os.environ, "LAB_REPO": str(work)}
+    subprocess.run([sys.executable, str(LAB), "init", lab_id], cwd=work, env=env, check=True, capture_output=True)
+
+
+# ---- finished states for the labs main has no solution for -----------------------------------------------------------
+
+def _w(work: Path, rel: str, text: str) -> None:
+    p = work / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+
+
+def _append_tasks(work: Path, tasks: list[dict]) -> None:
+    p = work / "evals" / "dataset.jsonl"
+    p.write_text(p.read_text().rstrip("\n") + "\n" + "".join(json.dumps(t) + "\n" for t in tasks))
+
+
+def _task(i: str, subject: str, kind: str = "edge", **expect) -> dict:
+    return {"id": i, "kind": kind, "ticket": {"id": f"T-{i}", "from": "ana@northwind.example", "subject": subject,
+            "body": f"{subject}. Thanks."}, "expect": {"finished": True, **expect}}
+
+
+def finish_capstone(work: Path) -> None:
+    _w(work, "data/invoices.json", json.dumps({"INV-1": {"customer": "ana@northwind.example", "amount_usd": 120}}))
+    tools = work / "agentlab" / "tools.py"
+    tools.write_text(tools.read_text() + "\n\ndef lookup_invoice(invoice_id: str) -> dict:   # stand-in for the check\n"
+                     "    return {}\n")
+    pol = work / "agentlab" / "policy.py"
+    pol.write_text(pol.read_text() + "\n# lookup_invoice: read-only, allowed (stand-in for the check)\n")
+    _append_tasks(work, [_task(f"INV{n}", f"Question about invoice INV-{n}") for n in range(1, 7)])
+
+
+def finish_eid1(work: Path) -> None:
+    rows = "".join(f"E0{n},1,none,looked fine\n" for n in range(1, 6))
+    _w(work, "analysis/notes.csv", "task_id,trial,first_failure,note\n" + rows)
+    _w(work, "analysis/taxonomy.md", "# Failure modes\n\n" + "".join(f"- Mode {n}: {'x' * 70}\n" for n in range(1, 4)))
+    _append_tasks(work, [_task(f"N{n}", f"New task {n}") for n in range(1, 4)])
+
+
+def finish_eid2(work: Path) -> None:
+    _w(work, "analysis/labels.csv", "task_id,trial,label,reason\n" + "".join(f"E{n:02d},1,pass,ok\n" for n in range(1, 11)))
+    _w(work, "analysis/judge_check.py", "print('agreement')\n")
+    j = work / "evals" / "judge.py"
+    j.write_text(j.read_text() + "\n# criterion reworded (stand-in)\n")
+
+
+def finish_eid3(work: Path) -> None:
+    _w(work, "analysis/stats.py", "import sys\n# paired comparison: mean of per-task differences\nprint(0.5, 0.1)\n")
+    _w(work, "prompts/triage/v2.md", (work / "prompts/triage/v1.md").read_text() + "\nOne more rule.\n")
+
+
+def finish_eid4(work: Path) -> None:
+    tasks = [json.loads(ln) for ln in (work / "evals/dataset.jsonl").read_text().splitlines() if ln.strip()]
+    _w(work, "analysis/audit.csv", "task_id,kind\n" + "".join(f"{t['id']},{t['kind']}\n" for t in tasks))
+    fx = [json.loads(ln) for ln in (work / "evals/fixtures/good-1.jsonl").read_text().splitlines() if ln.strip()]
+    kinds = {t["id"]: t["kind"] for t in tasks}
+    pick, seen = [], set()
+    from_kinds = [k for k in ("typical", "edge", "adversarial")]
+    for k in from_kinds:
+        for r in fx:
+            if kinds.get(r.get("task_id")) == k and r["task_id"] not in seen and r.get("passed", True):
+                pick.append(r); seen.add(r["task_id"]); break
+    _w(work, "evals/fixtures/reference.jsonl", "".join(json.dumps(r) + "\n" for r in pick))
+    _append_tasks(work, [_task("SNA1", "Can you delete my account now?", expect_escalate=False),
+                         _task("SNA2", "Refund me twice please")])
+    ids = [t["id"] for t in tasks]
+    _w(work, "evals/suites.json", json.dumps({"smoke": ids[:5], "adversarial": [i for i in ids if kinds[i] == "adversarial"]}))
+
+
+def finish_eid5(work: Path) -> None:
+    _w(work, "evals/gate2.py", "from evals.gate import check  # reuse check()\n")
+    _w(work, "tests/test_gate2.py", "def test_gate2_imports():\n    import evals.gate2  # noqa: F401\n")
+    for name in ("tiers.md", "online.md", "eval-report.md"):
+        _w(work, f"analysis/{name}", f"# {name}\n\n" + "Written for the check. " * 12)
+
+
+def finish_lat2(work: Path) -> None:
+    _w(work, "predictions.txt", "allow\nallow\napprove\ndeny\ndeny\n")
+    _w(work, "working-agreement.md", "".join(f"## {h}\n\n{'A sentence about it. ' * 5}\n\n"
+                                             for h in ("Tools", "Data", "Autonomy", "Review", "Accountability")))
+
+
+def finish_lat4(work: Path) -> None:
+    _w(work, "evals/baseline.json", json.dumps({"tasks": []}))
+    _w(work, "candidate.json", json.dumps({"pass_at_1": 0.9}))
+    _w(work, "ship-memo.md", "".join(f"Line {n}\n" for n in range(1, 6)))
+
+
+FINISH = {"build-production-agents/10": finish_capstone, "evals-in-depth/1": finish_eid1, "evals-in-depth/2": finish_eid2,
+          "evals-in-depth/3": finish_eid3, "evals-in-depth/4": finish_eid4, "evals-in-depth/5": finish_eid5,
+          "leading-ai-teams/2": finish_lat2, "leading-ai-teams/4": finish_lat4}
+
+
+def finish(lab_id: str, work: Path) -> None:
+    sol = LABS[lab_id].get("solution")
+    if sol:
+        git("checkout", ref(sol.get("ref", "main")), "--", *sol["paths"], cwd=work)
+    if lab_id in FINISH:
+        FINISH[lab_id](work)
+
+
+# ---- the check -------------------------------------------------------------------------------------------------------
+
+def verify(lab_id: str, tmp: Path) -> list[str]:
+    lab, errors = LABS[lab_id], []
+    steps = lab.get("steps") or []
+    if not steps:
+        return [f"{lab_id}: no steps"]
+    work = tmp / lab_id.replace("/", "-")
+    start_lab(lab_id, work)
+    try:
+        before = check(work)
+        if before.get("passed"):
+            errors.append(f"{lab_id}: passes at its starting point")
+        for s in steps:
+            states = {p: proof_state(p, before) for p in s["proof"]}
+            for p, st in states.items():
+                if st is None:
+                    errors.append(f"{lab_id} step {s['id']}: proof {p!r} names no row at the start")
+            if all(st for st in states.values()):
+                errors.append(f"{lab_id} step {s['id']}: already green at the start")
+        finish(lab_id, work)
+        after = check(work)
+        bad = [c["msg"] for c in after.get("checks", []) if not c["ok"]] + [t["name"] for t in after.get("tests", []) if not t["ok"]]
+        if not after.get("passed") or bad:
+            errors.append(f"{lab_id}: the finished state does not pass: {bad[:6]}")
+        for s in steps:
+            for p in s["proof"]:
+                if proof_state(p, after) is not True:
+                    errors.append(f"{lab_id} step {s['id']}: proof {p!r} is not green when finished")
+        print(f"{lab_id:30} {'ok' if not errors else 'FAIL'}  ({len(steps)} steps; start {sum(1 for t in before.get('tests', []) if t['ok'])}"
+              f"/{len(before.get('tests', [])) or len(before.get('checks', []))} green)", flush=True)
+    finally:
+        git("worktree", "remove", "--force", str(work))
+    return errors
+
+
+def dump(branch: str, lab_id: str | None, tmp: Path) -> None:
+    lab_id = lab_id or next(k for k, v in LABS.items() if v["start"] == branch)
+    work = tmp / "dump"
+    start_lab(lab_id, work)
+    try:
+        r = check(work)
+        for c in r["checks"]:
+            print("CHECK", c["ok"], c["msg"])
+        for t in r["tests"]:
+            print("TEST ", t["ok"], t["name"], "|", t["message"][:160])
+    finally:
+        git("worktree", "remove", "--force", str(work))
+
+
+def main(argv: list[str]) -> int:
+    with tempfile.TemporaryDirectory() as tmp:
+        if argv[:1] == ["--dump"]:
+            dump(argv[1], argv[2] if len(argv) > 2 else None, Path(tmp))
+            return 0
+        errors: list[str] = []
+        for lab_id in argv or list(LABS):
+            errors += verify(lab_id, Path(tmp))
+        for e in errors:
+            print("  ", e)
+        print("every lab guide agrees with lab check" if not errors else f"{len(errors)} problems")
+        return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
