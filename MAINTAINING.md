@@ -167,6 +167,25 @@ artefacts exist and hold together (they don't grade judgment: that's Sage's job 
 lab's branch. When a day's lab changes in the course, update its catalogue entry and check, and run
 `pytest tests/test_labs.py`. Course text stays out of this repository: goals here are one line in our own words.
 
+## The lab guide (steps, hints, explanations, reference)
+
+Each catalogue entry also carries the guide the browser workspace's Guide tab shows (and Sage reads):
+- `steps`: checkpoints in the order a learner works, each `{id, title, do, proof, hints}`. `proof` names the
+  `lab check --json` rows that prove the step: a test row `file::test` (`*` as a wildcard) or the start of a check row's
+  message (check messages end with live counts, so only the start is stable). The current step is the first whose proof
+  isn't all green. `hints` are three tiers: a nudge, where to look, and most of the way (shown as "Show me the next
+  step" after two). Hints describe the idea; they never paste the solution.
+- `explain` (written labs): a check row's message start to a plain sentence. `_explain` (top level) does the same for
+  every test, shared because earlier days' tests reappear on later labs.
+- `solution: {ref, paths}` (code labs): the files the workspace compares with once every check passes.
+- `gpu` (optional, default false): the lab needs a GPU sandbox. Nothing uses it yet; it is reserved so a lab can declare
+  it before GPU sandboxes exist.
+
+`python scripts/verify_lab_guides.py` checks every guide against the real thing: at each lab's starting branch every
+step has a proof that is red and every proof names a real row; after applying `solution.paths` from main (or a minimal
+stand-in for the capstone and the written labs) every check passes and every proof is green. Run it whenever a lab, its
+tests or its guide changes. It passed for all 27 labs on 2026-12-26. `tests/test_labs.py` checks the guide's shape.
+
 ## CI
 
 `.github/workflows/ci.yml` runs the offline tests on every push and pull request. The eval gate job runs on pull

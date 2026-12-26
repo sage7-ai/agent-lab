@@ -41,7 +41,7 @@ def git(*args: str, cwd: Path = ROOT) -> str:
 def ref(branch: str) -> str:
     """origin/<branch>, except main: this checkout's own commit, so a change to main is checked before it's pushed."""
     if branch == "main":
-        return "HEAD"
+        return git("rev-parse", "HEAD")     # resolved here: inside a lab's worktree HEAD is the lab's branch
     for cand in (f"origin/{branch}", branch):
         if subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", "-q", cand], capture_output=True).returncode == 0:
             return cand
