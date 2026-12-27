@@ -2,7 +2,7 @@
 
     python -m agentlab.mcp_server            # stdio transport
 
-Only read tools are exposed. Write tools stay inside the harness, behind its policy and audit log: a protocol makes a
+Only read tools are exposed (Day 2 adds list_kb_sections). Write tools stay inside the harness, behind its policy and audit log: a protocol makes a
 tool reachable; it does not make it safe to reach.
 
 Written for the MCP Python SDK 2.x, where the server class is MCPServer (it was FastMCP in 1.x).
@@ -28,6 +28,7 @@ def search_kb(query: str) -> list[dict]:
     return [{"id": c.id, "title": c.title, "text": c.text} for c in _index.search(query, k=3)]
 
 
+# TODO(Day 2 lab)
 @server.tool()
 def get_kb_section(section_id: str) -> str:
     """Return the full text of one knowledge-base section by its ID, as returned by search_kb."""

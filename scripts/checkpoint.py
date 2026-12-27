@@ -1,6 +1,11 @@
 """Cut the starting state for a day's lab from the full solution on `main`.
 
-    python scripts/checkpoint.py --day 4 --out ../agent-lab-day-04
+    python scripts/checkpoint.py --day 4 --out ../agent-lab-day-04                       # Build production agents
+    python scripts/checkpoint.py --track harness --day 3 --out ../agent-lab-harness-03   # Agent harnesses
+
+Two tracks share this repository: `day` fences (`# >>> lab day=N`, the agentlab/ triage agent) and `harness` fences
+(`# >>> lab harness=N`, the harness/ package). A cut stubs out only its own track's fences for day N and later; the
+other track's fences always keep their solution.
 
 Every lab exercise in the code sits in a fence:
 
@@ -22,20 +27,22 @@ import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OPEN = re.compile(r"^(\s*)# >>> lab day=(\d+)\s*$")
+OPEN = re.compile(r"^(\s*)# >>> lab (day|harness)=(\d+)\s*$")
 STUB = re.compile(r"^\s*# === stub\s*$")
 CLOSE = re.compile(r"^\s*# <<< lab\s*$")
 SKIP = {".git", ".venv", "runs", "__pycache__", ".pytest_cache"}
 
 
-def transform(src: str, day: int) -> str:
+def transform(src: str, day: int, track: str = "day") -> str:
     out: list[str] = []
     state, fence_day, indent = "code", 0, ""
     for line in src.splitlines(keepends=True):
         if state == "code":
             m = OPEN.match(line)
             if m:
-                indent, fence_day, state = m.group(1), int(m.group(2)), "solution"
+                indent, state = m.group(1), "solution"
+                # the other track's fences always keep their solution: treat them as long done
+                fence_day = int(m.group(3)) if m.group(2) == track else 0
                 if fence_day >= day:
                     out.append(f"{indent}# TODO(Day {fence_day} lab)\n")
                 continue
@@ -64,7 +71,10 @@ def transform(src: str, day: int) -> str:
     return "".join(out)
 
 
-def cut(day: int, out_dir: Path) -> None:
+MARKER = {"day": "LAB_DAY", "harness": "LAB_HARNESS"}
+
+
+def cut(day: int, out_dir: Path, track: str = "day") -> None:
     if out_dir.exists():
         shutil.rmtree(out_dir)
     for path in ROOT.rglob("*"):
@@ -74,19 +84,20 @@ def cut(day: int, out_dir: Path) -> None:
         dest = out_dir / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         if path.suffix == ".py" and path.name != "checkpoint.py":
-            dest.write_text(transform(path.read_text(), day))
+            dest.write_text(transform(path.read_text(), day, track))
         else:
             shutil.copy2(path, dest)
-    (out_dir / "LAB_DAY").write_text(f"{day}\n")
+    (out_dir / MARKER[track]).write_text(f"{day}\n")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--track", choices=sorted(MARKER), default="day")
     ap.add_argument("--day", type=int, required=True, choices=range(1, 11))
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    cut(a.day, Path(a.out).resolve())
-    print(f"wrote the Day {a.day} starting state to {a.out}")
+    cut(a.day, Path(a.out).resolve(), a.track)
+    print(f"wrote the {a.track} Day {a.day} starting state to {a.out}")
 
 
 if __name__ == "__main__":
