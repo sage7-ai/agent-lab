@@ -55,6 +55,8 @@ def test_a_finished_session_is_not_run_again(tmp_path):
     Harness(ScriptedModel([reply("ok")]), session=s).run("hi")
     with pytest.raises(ValueError):
         resume(Harness(ScriptedModel([])), s)
+    # The log still holds the whole finished conversation: it was refused because it's done, not because it's lost.
+    assert [m["role"] for m in s.messages()] == ["user", "assistant"]
 
 
 def test_memory_stays_inside_its_directory(tmp_path):
@@ -78,6 +80,11 @@ def test_memory_edits_must_be_unambiguous(tmp_path):
     mem.create("b.md", "flaky: test_io\n")
     mem.str_replace("b.md", "test_io", "test_net")
     assert "test_net" in mem.view("b.md")
+    # An unambiguous edit is still only allowed inside the memory directory.
+    (tmp_path / "outside.md").write_text("keep me\n")
+    with pytest.raises(ValueError):
+        mem.str_replace("../outside.md", "keep me", "changed")
+    assert (tmp_path / "outside.md").read_text() == "keep me\n"
 
 
 def test_memory_as_a_tool(tmp_path):
