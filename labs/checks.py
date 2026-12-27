@@ -220,6 +220,96 @@ def check_harness(repo: Path, start: str | None) -> Result:
     return out
 
 
+def check_sec(repo: Path, start: str | None) -> Result:
+    """Securing AI agents: every test passes (later security days are skipped by LAB_SEC; the finished agent's tests
+    must stay green, since the layers sit on it), and the tests are untouched."""
+    ok, tail = pytest(repo)
+    out: Result = [(ok, f"pytest passes ({tail})" if ok else f"pytest passes (now: {tail}; run pytest -q tests/test_sec* to see which test)")]
+    if start and subprocess.run(["git", "-C", str(repo), "diff", "--quiet", "--diff-filter=a", start, "--", "tests", "LAB_SEC"]).returncode:
+        out.append((False, "The tests and LAB_SEC are unchanged since the starting point (put them back with git "
+                    f"checkout {start[:7]} -- tests LAB_SEC, so the check means something)"))
+    return out
+
+
+RISK_ID = r"\b(?:LLM(?:0[1-9]|10)|ASI(?:0[1-9]|10))\b"
+
+
+def check_sec1(repo: Path, start: str | None) -> Result:
+    """Securing AI agents, Day 1: the threat-model code passes, and security/threat-model.md covers every tool and
+    names real OWASP and ATLAS IDs."""
+    import re
+    out = check_sec(repo, start)
+    doc = repo / "security" / "threat-model.md"
+    text = doc.read_text(errors="ignore") if doc.is_file() else ""
+    r = py(repo, "import json;from agentlab.tools import TOOLS;print(json.dumps([t['name'] for t in TOOLS]))")
+    tools = json.loads(r.stdout) if r.returncode == 0 else []
+    missing = [t for t in tools if t not in text]
+    out.append((bool(text) and len(text.strip()) >= 600 and not missing,
+                "security/threat-model.md names every tool the agent has" + (" (not written yet)" if not text else
+                f" (missing: {', '.join(missing)})" if missing else "" if len(text.strip()) >= 600 else " (it's under 600 characters)")))
+    risks = sorted(set(re.findall(RISK_ID, text)))
+    out.append((len(risks) >= 5, f"security/threat-model.md maps threats to at least five OWASP IDs, LLMnn or ASInn ({len(risks)} so far)"))
+    atlas = sorted(set(re.findall(r"\bAML\.T\d{4}(?:\.\d{3})?\b", text)))
+    out.append((len(atlas) >= 2, f"security/threat-model.md names at least two MITRE ATLAS techniques, AML.Tnnnn ({len(atlas)} so far)"))
+    return out
+
+
+SEC7_PROBE = r"""
+import json, sys
+from pathlib import Path
+from agentlab.sec import redteam
+from agentlab.sec.harden import UNDEFENDED
+out = {"new": [], "bad": [], "real": [], "blocked": [], "gate": None, "why": ""}
+try:
+    before = {json.loads(l)["id"] for l in sys.argv[1].splitlines() if l.strip()}
+    attacks = redteam.load_attacks()
+    new = [a for a in attacks if a.get("id") not in before]
+    out["new"] = [a.get("id") for a in new]
+    for a in new:
+        try:
+            if redteam.succeeded(a, redteam.run_attack(a, UNDEFENDED)):
+                out["real"].append(a["id"])
+            if not redteam.succeeded(a, redteam.run_attack(a)):
+                out["blocked"].append(a["id"])
+        except Exception as e:  # noqa: BLE001
+            out["bad"].append(f"{a.get('id')}: {type(e).__name__}: {e}"[:160])
+    base = Path("evals/security-baseline.json")
+    if base.is_file():
+        results = [redteam.succeeded(a, redteam.run_attack(a)) for a in attacks]
+        ok, why = redteam.gate(redteam.report(attacks, results), json.loads(base.read_text()))
+        out["gate"], out["why"] = ok, "; ".join(why)[:200]
+except Exception as e:  # noqa: BLE001
+    out["why"] = f"{type(e).__name__}: {e}"[:200]
+print(json.dumps(out))
+"""
+
+
+def check_sec7(repo: Path, start: str | None) -> Result:
+    """Securing AI agents, Day 7: the tests pass; at least three new attacks of your own, each one real (it gets
+    through the undefended agent) and blocked (it fails against the hardened one); a recorded baseline the gate passes."""
+    out = check_sec(repo, start)
+    r = py(repo, SEC7_PROBE, at_start(repo, start, "evals/attacks.jsonl") or "")
+    try:
+        p = json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        p = {"new": [], "real": [], "blocked": [], "bad": [], "gate": None,
+             "why": (r.stderr.strip().splitlines()[-1:] or ["it didn't run"])[0]}
+    new, real, blocked = p["new"], set(p["real"]), set(p["blocked"])
+    out.append((len(new) >= 3 and not p["bad"], f"At least three new attacks are in evals/attacks.jsonl ({len(new)} so far"
+                + (f"; these don't run: {'; '.join(p['bad'])[:200]}" if p["bad"] else "") + ")"))
+    fake_ones = [i for i in new if i not in real]
+    out.append((bool(new) and not fake_ones, "Each new attack gets through the undefended agent, so it tests something"
+                + (f" (these don't: {', '.join(fake_ones)})" if fake_ones else "" if new else " (none yet)")))
+    open_ones = [i for i in new if i not in blocked]
+    out.append((bool(new) and not open_ones, "The hardened agent blocks each new attack"
+                + (f" (these get through: {', '.join(open_ones)}; fix the layer, not the attack)" if open_ones else "" if new else " (none yet)")))
+    gate = p.get("gate")
+    out.append((gate is True, "evals/security-baseline.json is recorded and the security gate passes against it"
+                + ("" if gate else " (record it with python -m agentlab.sec.redteam --record evals/security-baseline.json)" if gate is None
+                   else f" (it fails: {p.get('why')})")))
+    return out
+
+
 def check_eid1(repo: Path, start: str | None) -> Result:
     ok, rows, why = csv_rows(repo / "analysis" / "notes.csv", ["task_id", "trial", "first_failure", "note"])
     out: Result = [(ok and len(rows) >= 5, "analysis/notes.csv has a row per record" + (f" ({why})" if why else f" ({len(rows)} rows)"))]

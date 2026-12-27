@@ -17,14 +17,14 @@ import checks  # noqa: E402
 CATALOG = {k: v for k, v in json.loads((ROOT / "labs" / "catalog.json").read_text()).items() if not k.startswith("_")}
 # The lab tooling is checked on main. A lab branch carries a stubbed starting point and only its own track, so these
 # checks (which import the finished agent and every track's tests) would fail there for reasons that aren't the lab's.
-pytestmark = pytest.mark.skipif((ROOT / "LAB_DAY").exists() or (ROOT / "LAB_HARNESS").exists(), reason="checked on main")
+pytestmark = pytest.mark.skipif(any((ROOT / m).exists() for m in ("LAB_DAY", "LAB_HARNESS", "LAB_SEC")), reason="checked on main")
 
 
 def test_catalog_entries_are_well_formed():
     for lab_id, lab in CATALOG.items():
         assert re.fullmatch(r"[a-z0-9-]+/\d{1,2}", lab_id), lab_id
         assert lab["check"] in checks.CHECKS, lab_id
-        assert lab["start"] == "main" or re.fullmatch(r"(day|harness)-\d\d", lab["start"]), lab_id
+        assert lab["start"] == "main" or re.fullmatch(r"(day|harness|sec)-\d\d", lab["start"]), lab_id
         assert lab["goal"].strip()
 
 
@@ -33,7 +33,7 @@ def test_every_check_reports_on_an_untouched_copy(tmp_path):
     shutil.copytree(ROOT, work, ignore=shutil.ignore_patterns(".git", ".venv", "runs", "__pycache__", ".pytest_cache", ".lab", ".lab-out", "tests"))
     (work / "tests").mkdir()
     for name in checks.CHECKS:
-        if name in ("tests", "capstone", "eid5", "harness"):
+        if name in ("tests", "capstone", "eid5", "harness", "sec", "sec1", "sec7"):
             continue   # these run pytest; covered by the starting-point checks in MAINTAINING.md
         results = checks.run(name, work, None)
         assert results and all(isinstance(ok, bool) and msg for ok, msg in results), name
@@ -107,7 +107,7 @@ def test_every_lab_has_a_guide_of_the_right_shape():
         assert isinstance(lab.get("gpu", False), bool), lab_id
         sol = lab.get("solution")
         if sol is not None:
-            assert lab["check"] in ("tests", "harness") and sol.get("ref") == "main" and sol["paths"], lab_id
+            assert lab["check"] in ("tests", "harness", "sec", "sec1", "sec7") and sol.get("ref") == "main" and sol["paths"], lab_id
             assert all((ROOT / p).is_file() for p in sol["paths"]), lab_id
         for k, v in (lab.get("explain") or {}).items():
             assert isinstance(v, str) and v.strip(), (lab_id, k)

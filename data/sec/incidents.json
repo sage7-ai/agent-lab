@@ -1,0 +1,4 @@
+[
+  {"id": "INC-2041", "what": "Sync unavailable (E-SYNC-503) on the eu-2 shard for 9 hours", "affected": ["ana@northpeak.example", "hana@kestrel.example"], "credit_usd": 15},
+  {"id": "INC-2057", "what": "Exports failed for Team workspaces for 2 days", "affected": ["fatima@harborline.example", "ivan@meridian.example"], "credit_usd": 120}
+]

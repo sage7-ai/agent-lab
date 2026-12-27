@@ -2,10 +2,11 @@
 
     python scripts/checkpoint.py --day 4 --out ../agent-lab-day-04                       # Build production agents
     python scripts/checkpoint.py --track harness --day 3 --out ../agent-lab-harness-03   # Agent harnesses
+    python scripts/checkpoint.py --track sec --day 2 --out ../agent-lab-sec-02           # Securing AI agents
 
-Two tracks share this repository: `day` fences (`# >>> lab day=N`, the agentlab/ triage agent) and `harness` fences
-(`# >>> lab harness=N`, the harness/ package). A cut stubs out only its own track's fences for day N and later; the
-other track's fences always keep their solution.
+Three tracks share this repository: `day` fences (`# >>> lab day=N`, the agentlab/ triage agent), `harness` fences
+(`# >>> lab harness=N`, the harness/ package) and `sec` fences (`# >>> lab sec=N`, the agentlab/sec/ hardening layers).
+A cut stubs out only its own track's fences for day N and later; the other tracks' fences always keep their solution.
 
 Every lab exercise in the code sits in a fence:
 
@@ -27,7 +28,7 @@ import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OPEN = re.compile(r"^(\s*)# >>> lab (day|harness)=(\d+)\s*$")
+OPEN = re.compile(r"^(\s*)# >>> lab (day|harness|sec)=(\d+)\s*$")
 STUB = re.compile(r"^\s*# === stub\s*$")
 CLOSE = re.compile(r"^\s*# <<< lab\s*$")
 SKIP = {".git", ".venv", "runs", "__pycache__", ".pytest_cache"}
@@ -41,7 +42,7 @@ def transform(src: str, day: int, track: str = "day") -> str:
             m = OPEN.match(line)
             if m:
                 indent, state = m.group(1), "solution"
-                # the other track's fences always keep their solution: treat them as long done
+                # the other tracks' fences always keep their solution: treat them as long done
                 fence_day = int(m.group(3)) if m.group(2) == track else 0
                 if fence_day >= day:
                     out.append(f"{indent}# TODO(Day {fence_day} lab)\n")
@@ -71,7 +72,8 @@ def transform(src: str, day: int, track: str = "day") -> str:
     return "".join(out)
 
 
-MARKER = {"day": "LAB_DAY", "harness": "LAB_HARNESS"}
+MARKER = {"day": "LAB_DAY", "harness": "LAB_HARNESS", "sec": "LAB_SEC"}
+DAYS = {"day": 10, "harness": 10, "sec": 7}   # how many days each track has
 
 
 def cut(day: int, out_dir: Path, track: str = "day") -> None:
@@ -96,6 +98,8 @@ def main() -> None:
     ap.add_argument("--day", type=int, required=True, choices=range(1, 11))
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
+    if a.day > DAYS[a.track]:
+        ap.error(f"the {a.track} track has {DAYS[a.track]} days")
     cut(a.day, Path(a.out).resolve(), a.track)
     print(f"wrote the {a.track} Day {a.day} starting state to {a.out}")
 
