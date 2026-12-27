@@ -15,6 +15,9 @@ sys.path.insert(0, str(ROOT / "labs"))
 import checks  # noqa: E402
 
 CATALOG = {k: v for k, v in json.loads((ROOT / "labs" / "catalog.json").read_text()).items() if not k.startswith("_")}
+# The lab tooling is checked on main. A lab branch carries a stubbed starting point and only its own track, so these
+# checks (which import the finished agent and every track's tests) would fail there for reasons that aren't the lab's.
+pytestmark = pytest.mark.skipif((ROOT / "LAB_DAY").exists() or (ROOT / "LAB_HARNESS").exists(), reason="checked on main")
 
 
 def test_catalog_entries_are_well_formed():
@@ -111,8 +114,6 @@ def test_every_lab_has_a_guide_of_the_right_shape():
 
 
 def test_every_test_a_code_lab_proves_is_explained_and_exists():
-    if (ROOT / "LAB_DAY").exists() or (ROOT / "LAB_HARNESS").exists():
-        pytest.skip("checked on main: a lab branch carries only its own track's tests")
     names = {f"{p.stem}::{m}" for p in (ROOT / "tests").glob("test_*.py")
              for m in re.findall(r"^def (test_\w+)", p.read_text(), re.M)}
     for lab_id, lab in CATALOG.items():
