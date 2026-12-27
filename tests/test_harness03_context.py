@@ -36,6 +36,11 @@ def alternates(view):
 def test_under_budget_the_view_is_the_record():
     msgs = convo(2, 10)
     assert Context(budget_tokens=10_000).fit(msgs) is msgs
+    # Over budget it isn't: the same conversation with big tool results gets a smaller view, and the record stays.
+    big = convo(4, 4000)
+    before = json.dumps(big)
+    view = Context(budget_tokens=tokens(big) // 2).fit(big)
+    assert view is not big and tokens(view) < tokens(big) and json.dumps(big) == before
 
 
 def test_old_tool_results_are_cleared_first_and_the_recent_ones_kept():
