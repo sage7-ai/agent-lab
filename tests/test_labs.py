@@ -8,6 +8,8 @@ import shutil
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "labs"))
 import checks  # noqa: E402
@@ -109,6 +111,8 @@ def test_every_lab_has_a_guide_of_the_right_shape():
 
 
 def test_every_test_a_code_lab_proves_is_explained_and_exists():
+    if (ROOT / "LAB_DAY").exists() or (ROOT / "LAB_HARNESS").exists():
+        pytest.skip("checked on main: a lab branch carries only its own track's tests")
     names = {f"{p.stem}::{m}" for p in (ROOT / "tests").glob("test_*.py")
              for m in re.findall(r"^def (test_\w+)", p.read_text(), re.M)}
     for lab_id, lab in CATALOG.items():

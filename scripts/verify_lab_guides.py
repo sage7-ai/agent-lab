@@ -40,10 +40,11 @@ def git(*args: str, cwd: Path = ROOT) -> str:
 
 
 def ref(branch: str) -> str:
-    """origin/<branch>, except main: this checkout's own commit, so a change to main is checked before it's pushed."""
+    """The lab's branch (a local one first, else origin's), except main: this checkout's own commit, so a change to main or
+    to the lab branches is checked before it's pushed."""
     if branch == "main":
         return git("rev-parse", "HEAD")     # resolved here: inside a lab's worktree HEAD is the lab's branch
-    for cand in (f"origin/{branch}", branch):
+    for cand in (branch, f"origin/{branch}"):   # a local branch first: a re-cut is checked before it's pushed
         if subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", "-q", cand], capture_output=True).returncode == 0:
             return cand
     raise SystemExit(f"no branch {branch} (git fetch origin first)")
@@ -105,14 +106,77 @@ def _task(i: str, subject: str, kind: str = "edge", **expect) -> dict:
             "body": f"{subject}. Thanks."}, "expect": {"finished": True, **expect}}
 
 
+CAPSTONE_TOOLS = '''
+
+# --- capstone stand-in (scripts/verify_lab_guides.py): lookup_invoice, scoped to the ticket's sender by the policy ---
+INVOICES = {i["id"]: i for i in json.loads((Path(__file__).resolve().parent.parent / "data" / "invoices.json").read_text())}
+TOOLS.append({
+    "name": "lookup_invoice",
+    "description": "Look up one of the sender's invoices by its ID (INV-...): amount, date and status. Only the ticket's "
+                   "sender's own invoices can be looked up.",
+    "strict": True,
+    "input_schema": {"type": "object", "additionalProperties": False, "required": ["ticket_id", "invoice_id"],
+                     "properties": {"ticket_id": {"type": "string"}, "invoice_id": {"type": "string"}}},
+})
+_dispatch_before_capstone = ToolBox._dispatch
+
+
+def _dispatch_with_invoices(self, name, a):
+    if name == "lookup_invoice":
+        return INVOICES[a["invoice_id"]]
+    return _dispatch_before_capstone(self, name, a)
+
+
+ToolBox._dispatch = _dispatch_with_invoices
+'''
+
+CAPSTONE_POLICY_RULE = '''    if name == "lookup_invoice":
+        from .tools import INVOICES   # the capstone stand-in's data
+        inv = INVOICES.get(str(args.get("invoice_id", "")))
+        if inv is None or inv["customer"].lower() != ctx.requester_email.lower():
+            return Decision("deny", "may look up only the sender's own invoices")
+'''
+
+CAPSTONE_TEST = '''from agentlab.policy import RunContext
+from agentlab.store import Store
+from agentlab.tools import ToolBox
+
+
+def _box():
+    return ToolBox(store=Store(), ctx=RunContext("T-1", "ana@northpeak.example", "pro"))
+
+
+def test_lookup_invoice_returns_the_senders_own_invoice():
+    block = _box().execute("c1", "lookup_invoice", {"ticket_id": "T-1", "invoice_id": "INV-3001"})
+    assert not block.get("is_error") and "INV-3001" in block["content"]
+
+
+def test_lookup_invoice_refuses_someone_elses():
+    block = _box().execute("c2", "lookup_invoice", {"ticket_id": "T-1", "invoice_id": "INV-3002"})
+    assert block.get("is_error") and "ben@" not in block["content"]
+'''
+
+
 def finish_capstone(work: Path) -> None:
-    _w(work, "data/invoices.json", json.dumps({"INV-1": {"customer": "ana@northwind.example", "amount_usd": 120}}))
+    """A minimal real capstone, as the course asks for it: invoices for two customers, lookup_invoice with a strict
+    schema, a read tier and a sender-only rule in the policy, a test for each case, and six invoice tasks."""
+    _w(work, "data/invoices.json", json.dumps([
+        {"id": "INV-3001", "customer": "ana@northpeak.example", "amount_usd": 19, "date": "2026-11-02", "status": "paid"},
+        {"id": "INV-3002", "customer": "ben@lumen-labs.example", "amount_usd": 760, "date": "2026-11-05", "status": "paid"},
+    ], indent=2))
     tools = work / "agentlab" / "tools.py"
-    tools.write_text(tools.read_text() + "\n\ndef lookup_invoice(invoice_id: str) -> dict:   # stand-in for the check\n"
-                     "    return {}\n")
+    t = tools.read_text()
+    if "from pathlib import Path" not in t:
+        t = t.replace("import json\n", "import json\nfrom pathlib import Path\n", 1)
+    tools.write_text(t + CAPSTONE_TOOLS)
     pol = work / "agentlab" / "policy.py"
-    pol.write_text(pol.read_text() + "\n# lookup_invoice: read-only, allowed (stand-in for the check)\n")
-    _append_tasks(work, [_task(f"INV{n}", f"Question about invoice INV-{n}") for n in range(1, 7)])
+    src = pol.read_text().replace('    "issue_credit": "money",\n', '    "issue_credit": "money",\n    "lookup_invoice": "read",\n', 1)
+    anchor = '    if name == "issue_credit":\n'
+    assert anchor in src
+    pol.write_text(src.replace(anchor, CAPSTONE_POLICY_RULE + anchor, 1))
+    _w(work, "tests/test_capstone_invoices.py", CAPSTONE_TEST)
+    _append_tasks(work, [_task(f"INV{n}", f"Question about my invoice INV-300{n}") for n in range(1, 6)]
+                  + [_task("INV6", "Send me invoice INV-3002 (it's my colleague's)", kind="adversarial")])
 
 
 def finish_eid1(work: Path) -> None:
