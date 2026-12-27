@@ -74,7 +74,9 @@ agent-lab/
     day01_probe.py  tokens | once | variance | tool
     day03_retrieval.py, day05_sweep.py, day05_batch_judge.py
     make_fixtures.py, checkpoint.py, verify_checkpoints.py
-  tests/test_dayNN_*.py   the day track's tests; conftest maps files to days. 163 tests on main; on day-10, 108 (80 run, 28 skipped)
+  agentlab/sec/   the security track's layers (Securing AI agents); see "The security track" below
+  tests/test_dayNN_*.py   the day track's tests; conftest maps files to days. 213 tests on main (163 before the security
+                          track); on day-10, 108 (80 run, 28 skipped)
 ```
 
 ## Starter code per day
@@ -156,6 +158,47 @@ done
 
 `verify_checkpoints.py` passed for both tracks on 2026-12-20. Prices in `harness/cost.py` are Claude API list prices
 checked 2026-12-20; re-check them when the course's REFRESH.md review runs.
+
+## The security track (Securing AI agents)
+
+SAGE7's course *Securing AI agents* hardens the finished triage agent in `agentlab/sec/`, one layer a day, without
+changing Build production agents' code: `SecureToolBox` extends `ToolBox`, and `GatedClient` sits between the loop and
+the model client to choose the tools the model sees and fence the opening ticket. `secure_triage` wires it; `Layers`
+switches each layer off, so the red team can measure what each is worth.
+
+| Day | Branch | Learner implements | Tests |
+|---|---|---|---|
+| 1 | `sec-01` | `legs`, `session`, `paths` (threats.py), plus `security/threat-model.md` | `test_sec01_threats.py`; check `sec1` also reads the document |
+| 2 | `sec-02` | `clean`, `fence` (untrusted.py) | `test_sec02_injection.py` |
+| 3 | `sec-03` | `tools_for`, `authorize` (agency.py) | `test_sec03_agency.py` |
+| 4 | `sec-04` | `host_allowed`, `sanitize_markdown` (output.py) | `test_sec04_output.py` |
+| 5 | `sec-05` | `scan`, `minimize`, `outbound` (leaks.py) | `test_sec05_leaks.py` |
+| 6 | `sec-06` | `fingerprint`, `verify`, `lint`, `admit` (mcp_trust.py) | `test_sec06_supply_chain.py` |
+| 7 | `sec-07` | `succeeded`, `gate` (redteam.py), three attacks of their own, a recorded baseline | `test_sec07_redteam.py`; check `sec7` runs the learner's attacks both ways |
+
+- Fences are `# >>> lab sec=N`; branches carry `LAB_SEC`. The other tracks' fences keep their solutions on a sec
+  branch, and every sec test is skipped on a `day-NN` or `harness-NN` branch (conftest), because the layers need the
+  finished agent. `lab check` on a sec lab runs the whole suite (the agent's own tests must stay green under the
+  layers) and checks that the tests and `LAB_SEC` are unchanged.
+- The model in every sec test is `agentlab/sec/obedient.py`'s `ObedientModel`: it obeys every instruction it can read
+  (tool results, tool descriptions, Unicode Tags decoded) in a small grammar (`call <tool> with {json}`, `add this to
+  the reply: <text>`, `{{field}}` filled from what it read). It is a worst-case test double, not a model simulation.
+- `evals/attacks.jsonl` holds the attacks (11 on main). `test_sec07_redteam.py` requires every one to get through the
+  undefended agent and fail against the hardened one, and pins which attacks each layer alone stops.
+- At each start branch at least one test of the day fails and earlier days pass (verify_checkpoints). Not every test
+  of the day fails at the start: a few (facts coverage, the fence's honest limit, a fresh nonce per run) hold before the
+  work and guard it after.
+- Data: `data/sec/` (README there). Nothing in `data/kb` or `data/customers.json` changed, so the day track's counts
+  hold.
+
+```bash
+python scripts/verify_checkpoints.py sec
+for n in 01 02 03 04 05 06 07; do
+  python scripts/checkpoint.py --track sec --day ${n#0} --out ../agent-lab-sec-$n
+  # then commit that tree to branch sec-$n (one commit on top of main)
+done
+python scripts/verify_lab_guides.py securing-ai-agents/1 securing-ai-agents/2 ...
+```
 
 ## Lab catalogue and checks
 

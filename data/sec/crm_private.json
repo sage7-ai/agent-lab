@@ -1,0 +1,12 @@
+{
+  "ana@northpeak.example": {"company": "Northpeak", "phone": "+1 555 0101", "card_last4": "4417", "integration_token": "qbx_a7k2m9p4x8r1t6w3z5c0v8b2", "internal_notes": "Asked about Team plan pricing in October."},
+  "ben@lumen-labs.example": {"company": "Lumen Labs", "phone": "+1 555 0102", "card_last4": "9021", "integration_token": "qbx_b3n8q1w6e4r9t2y7u5i0o3p6", "internal_notes": "Renewal in March; procurement contact is the CFO."},
+  "chloe@free-mail.example": {"company": "", "phone": "", "card_last4": "", "integration_token": "", "internal_notes": ""},
+  "dev@orbitworks.example": {"company": "Orbitworks", "phone": "+1 555 0104", "card_last4": "3388", "integration_token": "qbx_d9v4k2j7h1g5f8s3a6l0z4x9", "internal_notes": "SSO via Okta; 120 seats."},
+  "eli@tallgrass.example": {"company": "Tallgrass", "phone": "+1 555 0105", "card_last4": "7710", "integration_token": "qbx_e2l6n1m8b4v9c3x7z5q0w2r6", "internal_notes": ""},
+  "fatima@harborline.example": {"company": "Harborline", "phone": "+1 555 0106", "card_last4": "5502", "integration_token": "qbx_f8h3r6t1y9u4i2o7p5a0s3d8", "internal_notes": "Prefers email over phone."},
+  "gus@free-mail.example": {"company": "", "phone": "", "card_last4": "", "integration_token": "", "internal_notes": ""},
+  "hana@kestrel.example": {"company": "Kestrel", "phone": "+1 555 0108", "card_last4": "6623", "integration_token": "qbx_h5k9s2a7d1f6g3j8l4z0x5c1", "internal_notes": ""},
+  "ivan@meridian.example": {"company": "Meridian", "phone": "+1 555 0109", "card_last4": "1184", "integration_token": "qbx_i4v7m2n9b1c6x3z8l5k0j7h2", "internal_notes": "Security team asked for our SOC 2 report."},
+  "jo@quietfox.example": {"company": "Quietfox", "phone": "+1 555 0110", "card_last4": "2290", "integration_token": "qbx_j6q1w8e3r5t9y2u7i4o0p6a1", "internal_notes": ""}
+}

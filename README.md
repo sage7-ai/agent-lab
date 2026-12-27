@@ -16,6 +16,23 @@ permissions, tracing and evals, orchestration, cost), standard library only, the
 Day 10. Its labs start on branches `harness-01` … `harness-10` and run offline (`pytest -k harness`). See
 `harness/__init__.py` for the map.
 
+## Also here: securing the agent
+
+`agentlab/sec/` is the security track for SAGE7's course *Securing AI agents*: layers around the finished triage agent,
+one a day (a threat model as code, cleaning and fencing untrusted text, least agency, output sanitization, secrets and
+personal data, MCP tool pinning, then a red team and a security regression gate). Its labs start on branches `sec-01`
+… `sec-07`. Every test runs offline against `agentlab/sec/obedient.py`, a stand-in model that obeys every instruction it
+reads, so an attack that fails failed because the harness stopped it. Try it:
+
+```bash
+python -m agentlab.sec.redteam --undefended   # every layer off: the attacks in evals/attacks.jsonl get through
+python -m agentlab.sec.redteam                # every layer on
+python -m agentlab.sec.redteam --without output,leaks
+```
+
+`--live --budget-usd 0.25` runs the same attacks against a real model through the Anthropic API, capped; it costs money
+and needs `ANTHROPIC_API_KEY`.
+
 ## Setup
 
 ```bash

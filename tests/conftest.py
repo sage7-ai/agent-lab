@@ -1,10 +1,13 @@
-"""Two lab tracks share this repository.
+"""Three lab tracks share this repository.
 
 - Build production agents: tests named test_dayNN_*.py. On a day-NN branch the LAB_DAY file holds NN, and tests for
   later days are skipped: their code is still a stub.
 - Agent harnesses: tests named test_harnessNN_*.py. On a harness-NN branch the LAB_HARNESS file holds NN, the same way.
+- Securing AI agents: tests named test_secNN_*.py. On a sec-NN branch the LAB_SEC file holds NN, the same way. The
+  security layers (agentlab/sec/) sit on top of the finished triage agent, so on a day-NN or harness-NN branch, where
+  parts of that agent may be stubs, every sec test is skipped.
 
-On main there is neither file and every test runs."""
+On main there is no marker file and every test runs."""
 from __future__ import annotations
 
 import re
@@ -15,16 +18,18 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-TRACKS = {"day": "LAB_DAY", "harness": "LAB_HARNESS"}
+TRACKS = {"day": "LAB_DAY", "harness": "LAB_HARNESS", "sec": "LAB_SEC"}
+OPTIONS = {"day": "--lab-days", "harness": "--harness-days", "sec": "--sec-days"}
 
 
 def pytest_addoption(parser):
     parser.addoption("--lab-days", default=None, help="only run Build production agents tests for these days, e.g. 1-3")
     parser.addoption("--harness-days", default=None, help="only run Agent harnesses tests for these days, e.g. 1-3")
+    parser.addoption("--sec-days", default=None, help="only run Securing AI agents tests for these days, e.g. 1-3")
 
 
 def _track_day(item) -> tuple[str | None, int | None]:
-    m = re.match(r"test_(day|harness)(\d+)_", Path(str(item.fspath)).name)
+    m = re.match(r"test_(day|harness|sec)(\d+)_", Path(str(item.fspath)).name)
     return (m.group(1), int(m.group(2))) if m else (None, None)
 
 
@@ -35,8 +40,9 @@ def _window(config, opt):
 
 def pytest_collection_modifyitems(config, items):
     current = {t: int((ROOT / f).read_text().strip()) for t, f in TRACKS.items() if (ROOT / f).exists()}
-    windows = {"day": _window(config, "--lab-days"), "harness": _window(config, "--harness-days")}
+    windows = {t: _window(config, opt) for t, opt in OPTIONS.items()}
     any_window = any(windows.values())
+    other_track_branch = "day" in current or "harness" in current
     keep = []
     for item in items:
         track, d = _track_day(item)
@@ -46,5 +52,7 @@ def pytest_collection_modifyitems(config, items):
                 continue
         if track in current and d > current[track]:
             item.add_marker(pytest.mark.skip(reason=f"Day {d} lab: not started yet ({TRACKS[track]}={current[track]})"))
+        elif track == "sec" and other_track_branch:
+            item.add_marker(pytest.mark.skip(reason="the security track builds on the finished agent; not on this branch"))
         keep.append(item)
     items[:] = keep

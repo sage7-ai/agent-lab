@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-ON_BRANCH = (ROOT / "LAB_DAY").exists() or (ROOT / "LAB_HARNESS").exists()
+ON_BRANCH = any((ROOT / m).exists() for m in ("LAB_DAY", "LAB_HARNESS", "LAB_SEC"))
 sys.path.insert(0, str(ROOT / "labs"))
 import moments  # noqa: E402
 import variants  # noqa: E402

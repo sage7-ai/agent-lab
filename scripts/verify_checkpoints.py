@@ -1,8 +1,9 @@
-"""Maintainer check, per track (`day`, `harness`, or both by default): for every day N, the Day N starting state must have earlier days' tests passing, at least one Day N
-test failing (there is work to do), and later days' tests skipped.
+"""Maintainer check, per track (`day`, `harness`, `sec`, or all three by default): for every day N, the Day N starting
+state must have earlier days' tests passing, at least one Day N test failing (there is work to do), and later days'
+tests skipped.
 
-    python scripts/verify_checkpoints.py            # both tracks
-    python scripts/verify_checkpoints.py harness    # one track
+    python scripts/verify_checkpoints.py            # every track
+    python scripts/verify_checkpoints.py sec        # one track
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ def pytest(cwd: Path, *args: str) -> subprocess.CompletedProcess:
                           cwd=cwd, capture_output=True, text=True)
 
 
-TRACKS = {"day": ("day", "--lab-days"), "harness": ("harness", "--harness-days")}
+TRACKS = {"day": ("day", "--lab-days", 10), "harness": ("harness", "--harness-days", 10), "sec": ("sec", "--sec-days", 7)}
 
 
 def main() -> None:
@@ -33,10 +34,10 @@ def main() -> None:
 
 def verify(track: str, tmp: Path) -> bool:
     ok = True
-    branch, window = TRACKS[track]
+    branch, window, days = TRACKS[track]
     print(f"--- {track} track")
     if True:
-        for day in range(1, 11):
+        for day in range(1, days + 1):
             out = tmp / f"{branch}-{day:02d}"
             subprocess.run([sys.executable, str(ROOT / "scripts" / "checkpoint.py"), "--track", track, "--day", str(day),
                             "--out", str(out)], check=True, capture_output=True)
