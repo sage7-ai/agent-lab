@@ -74,7 +74,7 @@ agent-lab/
     day01_probe.py  tokens | once | variance | tool
     day03_retrieval.py, day05_sweep.py, day05_batch_judge.py
     make_fixtures.py, checkpoint.py, verify_checkpoints.py
-  tests/test_dayNN_*.py   65 offline tests; conftest maps files to days
+  tests/test_dayNN_*.py   99 offline tests on day-10 (79 run there, 20 skipped); conftest maps files to days
 ```
 
 ## Starter code per day
@@ -92,7 +92,7 @@ Each exercise sits in a fence in the solution code:
 | Day | Branch | Learner implements | Stub behaviour until then | Tests |
 |---|---|---|---|---|
 | 1 | `day-01` | `pricing.cost_usd` | raises | `test_day01_pricing.py` |
-| 2 | `day-02` | `loop.run_agent` | raises | `test_day02_loop.py`, `test_day02_mcp.py` (+ add an MCP tool) |
+| 2 | `day-02` | `loop.run_agent` (with checkpoint resume), `mcp_server.list_kb_sections` | raises; the MCP tool is absent | `test_day02_loop.py`, `test_day02_mcp.py` |
 | 3 | `day-03` | `kb.BM25.search`, `kb.recall_at_k`, `context.assert_append_only` | naive word-overlap search; others raise | `test_day03_context.py` |
 | 4 | `day-04` | `metrics.pass_at_k`, `metrics.pass_hat_k`, `gate.check` | raise | `test_day04_evals.py` |
 | 5 | `day-05` | `latency.percentile` | raises | `test_day05_latency.py` |
@@ -100,9 +100,9 @@ Each exercise sits in a fence in the solution code:
 | 7 | `day-07` | `store.issue_credit` idempotency, `retry.backoff_delays`, `retry.call_with_retry` | plain insert (duplicates possible); no backoff; single attempt | `test_day07_reliability.py` |
 | 8 | `day-08` | `flags.bucket`, prompt content hash | raises; hash "unhashed" | `test_day08_deploy.py` |
 | 9 | `day-09` | `report.summarize`, `report.psi` | raise | `test_day09_observability.py` |
-| 10 | `day-10` | capstone: `lookup_invoice` tool, policy, eval tasks, v3 prompt, rollout, runbook | nothing stubbed | `test_day10_end_to_end.py` stays green |
+| 10 | `day-10` | capstone: `lookup_invoice` tool, policy, eval tasks, v3 prompt, rollout, runbook | nothing stubbed | `test_day10_end_to_end.py` stays green; `lab check` runs the learner's tool (own invoice returned, another customer's refused) |
 
-Stubs are chosen so earlier days keep working: for example, on `day-02` the policy stub allows everything, so the loop
+Every test in a day's own file fails on that day's starting branch and passes on the solution (the Day 10 end-to-end test is the exception: it guards the finished agent while the capstone is added; the capstone's own proof is `lab check`, which runs the learner's tool). Learners may add test files; changing or deleting the lab's fails the check. Stubs are chosen so earlier days keep working: for example, on `day-02` the policy stub allows everything, so the loop
 can run before Day 6.
 
 ## Checkpoint branches

@@ -39,6 +39,11 @@ def test_a_run_produces_one_tree_with_genai_names(tmp_path):
 
 def test_pass_hat_k_needs_every_trial():
     assert pass_hat_k([True, True, True]) and not pass_hat_k([True, False, True]) and not pass_hat_k([])
+    # In a suite, a task that fails one trial in three still counts for pass@1 but not for pass^3.
+    flaky = EvalTask("flaky", "x", lambda outcome: outcome != 1)
+    steady = EvalTask("steady", "x", lambda outcome: True)
+    s = run_suite(lambda task, trial: trial, [flaky, steady], trials=3)
+    assert s["per_task"]["flaky"] == [True, False, True] and s["pass^3"] == 0.5 and s["pass@1"] == round((2 / 3 + 1) / 2, 4)
 
 
 def test_a_suite_reports_pass_at_1_and_pass_hat_k_and_survives_crashes():
