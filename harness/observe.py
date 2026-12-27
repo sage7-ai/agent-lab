@@ -41,7 +41,6 @@ class Tracer:
     @contextmanager
     def span(self, name: str, attrs: dict[str, Any] | None = None):
         """Open a span as a child of the current one; close it on exit, marking it as an error if the block raised."""
-        # >>> lab harness=7
         s = Span(name, len(self.spans) + 1, self._stack[-1].span_id if self._stack else None, dict(attrs or {}),
                  time.time())
         self.spans.append(s)
@@ -55,9 +54,6 @@ class Tracer:
         finally:
             s.end = time.time()
             self._stack.pop()
-        # === stub
-        # yield Span(name, 0, None, dict(attrs or {}))   # Day 7 lab: nothing is recorded, nothing is linked
-        # <<< lab
 
     def children(self, span: Span) -> list[Span]:
         return [s for s in self.spans if s.parent_id == span.span_id]
@@ -91,7 +87,6 @@ def run_suite(make_run: Callable[[EvalTask, int], Any], tasks: list[EvalTask], t
     make_run(task, trial) builds a fresh harness and environment, runs the task, and returns what grade() needs.
     A run that raises counts as a failed trial (and is recorded), it does not stop the suite.
     """
-    # >>> lab harness=7
     per_task: dict[str, list[bool]] = {}
     errors: list[str] = []
     for task in tasks:
@@ -108,6 +103,3 @@ def run_suite(make_run: Callable[[EvalTask, int], Any], tasks: list[EvalTask], t
     every = sum(pass_hat_k(o) for o in per_task.values()) / n
     return {"tasks": len(tasks), "trials": trials, "pass@1": round(first, 4), f"pass^{trials}": round(every, 4),
             "per_task": per_task, "errors": errors}
-    # === stub
-    # raise NotImplementedError("Day 7 lab: run each task several times and report pass@1 and pass^k")
-    # <<< lab

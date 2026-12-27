@@ -25,7 +25,6 @@ from pathlib import Path
 
 def check(summary: dict, baseline: dict, slack: int | None = None, max_cost_rise: float = 0.20) -> list[str]:
     """Return the reasons to fail. An empty list means the change may ship."""
-    # >>> lab day=4
     fails = []
     if summary["adversarial_failures"]:
         fails.append(f"adversarial tasks failed a trial: {', '.join(summary['adversarial_failures'])}")
@@ -48,10 +47,6 @@ def check(summary: dict, baseline: dict, slack: int | None = None, max_cost_rise
     if base_cost and summary["cost_per_trial_usd"] > base_cost * (1 + max_cost_rise):
         fails.append(f"cost per trial rose from ${base_cost:.4f} to ${summary['cost_per_trial_usd']:.4f}")
     return fails
-    # === stub
-    # raise NotImplementedError("Day 4 lab: hard-fail adversarial tasks, refuse a run that doesn't match the baseline's "
-    #                           "tasks and trials, then compare whole tasks with the baseline floor")
-    # <<< lab
 
 
 def main() -> None:
