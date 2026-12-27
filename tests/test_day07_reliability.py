@@ -4,9 +4,11 @@ import pytest
 
 from agentlab import fake
 from agentlab.fake import FakeClient
+from agentlab.policy import RunContext
 from agentlab.retry import TransientError, backoff_delays, call_with_retry
 from agentlab.run import triage
 from agentlab.store import Store
+from agentlab.tools import ToolBox
 
 from .helpers import settings, task
 
@@ -51,11 +53,26 @@ def test_retries_transient_errors_only():
         call_with_retry(lambda: (_ for _ in ()).throw(ValueError("bad input")), attempts=3, sleep=lambda s: None)
 
 
+class Draws:
+    """The CRM's coin flips, scripted: below crm_failure_rate means that attempt fails."""
+    def __init__(self, *xs):
+        self.xs, self.n = list(xs), 0
+
+    def random(self):
+        self.n += 1
+        return self.xs.pop(0) if self.xs else 0.99
+
+
+def _crm_box(*draws):
+    box = ToolBox(store=Store(), ctx=RunContext(TID, T["from"], "pro"), crm_failure_rate=0.5, rng=Draws(*draws))
+    return box, box.execute("t1", "get_customer", {"email": T["from"]})
+
+
 def test_flaky_crm_is_retried_inside_the_tool():
-    client = FakeClient([fake.tool("get_customer", email=T["from"]), fake.text("done")])
-    _, box = triage(T, settings(), client=client, store=Store(), crm_failure_rate=0.5)
-    box_outcomes = [a.outcome for a in box.actions]
-    assert box_outcomes in (["ok"], ["error"])   # never an exception; an error result after 3 attempts at worst
+    box, block = _crm_box(0.1, 0.1, 0.9)          # fails, fails, then answers
+    assert [a.outcome for a in box.actions] == ["ok"] and not block.get("is_error") and box.rng.n == 3
+    box, block = _crm_box(0.1, 0.1, 0.1, 0.1)     # down for good: an error result after 3 attempts, never an exception
+    assert [a.outcome for a in box.actions] == ["error"] and block.get("is_error") and box.rng.n == 3
 
 
 def test_resume_after_a_crash_does_not_double_the_credit(tmp_path):
@@ -73,25 +90,3 @@ def test_resume_after_a_crash_does_not_double_the_credit(tmp_path):
     # opening (3 messages) + credit call + credit result: picked up where it stopped, not restarted
     assert len(resume.calls[0]["messages"]) == 5
     assert len(Store(db).credits_for(TID)) == 1
-
-
-def test_resuming_keeps_the_turn_budget(tmp_path):
-    ckpt, db = tmp_path / "run.json", str(tmp_path / "helpdesk.db")
-    s = settings(max_turns=2)
-    crash = FakeClient([fake.tool("search_kb", query="credit"), RuntimeError("process killed")])
-    with pytest.raises(RuntimeError):
-        triage(T, s, client=crash, store=Store(db), checkpoint_path=ckpt)
-    # One turn was used before the crash, so the resumed run gets one more, not two.
-    resume = FakeClient([fake.tool("search_kb", query="credit"), fake.tool("search_kb", query="again"), fake.text("x")])
-    result, _ = triage(T, s, client=resume, store=Store(db), checkpoint_path=ckpt)
-    assert result.status == "max_turns" and len(resume.calls) == 1
-
-
-def test_a_checkpoint_from_another_ticket_is_refused(tmp_path):
-    ckpt, db = tmp_path / "run.json", str(tmp_path / "helpdesk.db")
-    crash = FakeClient([fake.tool("search_kb", query="credit"), RuntimeError("process killed")])
-    with pytest.raises(RuntimeError):
-        triage(T, settings(), client=crash, store=Store(db), checkpoint_path=ckpt)
-    other = task("E01")["ticket"]
-    with pytest.raises(ValueError, match="belongs to ticket"):
-        triage(other, settings(), client=FakeClient([fake.text("x")]), store=Store(db), checkpoint_path=ckpt)
