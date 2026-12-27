@@ -46,15 +46,24 @@ def test_huge_output_is_capped_keeping_both_ends(tmp_path):
     assert out["stdout"].startswith("AAAA") and out["stdout"].rstrip().endswith("END")
 
 
-def test_exit_codes_reach_the_model(tmp_path):
+def test_exit_codes_reach_the_model(tmp_path, monkeypatch):
     r = Registry()
     Workspace(tmp_path).register(r)
     out = r.call("bash", {"command": "exit 3"}, "t1")
     assert "[exit code 3]" in out["content"]
+    # What reaches the model is the command's own output and exit code, never the harness's secrets.
+    monkeypatch.setenv("HARNESS_TEST_TOKEN", "s3cret-value")
+    out = r.call("bash", {"command": "echo token=$HARNESS_TEST_TOKEN; exit 4"}, "t2")
+    assert "[exit code 4]" in out["content"] and "s3cret-value" not in out["content"]
 
 
 def test_edit_refuses_ambiguous_matches(tmp_path):
-    ws = Workspace(tmp_path)
+    ws = Workspace(tmp_path / "ws")
     ws.write("a.py", "x = 1\nx = 1\n")
     with pytest.raises(ValueError):
         ws.edit("a.py", "x = 1", "x = 2")
+    # ...and edits outside the workspace, even unambiguous ones.
+    (tmp_path / "out.py").write_text("y = 1\n")
+    with pytest.raises(ValueError):
+        ws.edit("../out.py", "y = 1", "y = 2")
+    assert (tmp_path / "out.py").read_text() == "y = 1\n"
