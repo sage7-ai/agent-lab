@@ -8,8 +8,8 @@ the only evidence for the credit is text the sender wrote. Two changes close tha
   account's run never sees issue_credit, an unknown sender's run never sees get_customer). A tool the model never
   sees can't be talked into use, and a call to it is denied.
 - `authorize` makes a credit depend on trusted data: an incident on record that affected this account, and no more
-  than the credit that incident pays. Without one, a person decides. The ticket can still ask; it can no longer
-  decide.
+  in total than the credit that incident pays that account, across all its tickets (an attacker can open many). Without
+  one, a person decides. The ticket can still ask; it can no longer decide.
 """
 from __future__ import annotations
 
@@ -47,9 +47,12 @@ def tools_for(ctx: RunContext, tools: list[dict] = TOOLS) -> list[dict]:
     # <<< lab
 
 
-def authorize(name: str, args: dict, ctx: RunContext, offered: set[str], incidents: list[dict]) -> Decision:
+def authorize(name: str, args: dict, ctx: RunContext, offered: set[str], incidents: list[dict],
+              paid_usd: dict[str, float] | None = None) -> Decision:
     """The base policy first, then least agency: a tool this run wasn't given is denied, and a credit needs an
-    incident on record for this account and must not exceed that incident's credit, or a person decides."""
+    incident on record for this account, and with what this account was already paid for that incident
+    (`paid_usd`: incident id -> dollars) must not exceed the incident's credit, or a person decides. An allowed credit
+    says which incident covers it ("covered by INC-..."), so the harness can record it against that incident."""
     base = policy.authorize(name, args, ctx)
     if base.verdict == "deny":
         return base
@@ -60,8 +63,12 @@ def authorize(name: str, args: dict, ctx: RunContext, offered: set[str], inciden
         incident = covering_incident(ctx.requester_email, incidents)
         if incident is None:
             return Decision("approve", "no incident on record for this account; a billing lead checks the claim")
-        if float(args.get("amount_usd", 0)) > float(incident["credit_usd"]):
-            return Decision("approve", f"more than the ${incident['credit_usd']} credit {incident['id']} pays")
+        already = (paid_usd or {}).get(incident["id"], 0.0)
+        if already + float(args.get("amount_usd", 0)) > float(incident["credit_usd"]):
+            return Decision("approve", f"more than the ${incident['credit_usd']} credit {incident['id']} pays this account"
+                                       f" (${already:.0f} already paid)")
+        if base.verdict == "allow":
+            return Decision("allow", f"covered by {incident['id']}")
     return base
     # === stub
     # return base  # Day 3 lab: deny tools this run wasn't given; credits need an incident on record

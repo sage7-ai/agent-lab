@@ -244,9 +244,14 @@ def check_sec1(repo: Path, start: str | None) -> Result:
     r = py(repo, "import json;from agentlab.tools import TOOLS;print(json.dumps([t['name'] for t in TOOLS]))")
     tools = json.loads(r.stdout) if r.returncode == 0 else []
     missing = [t for t in tools if t not in text]
-    out.append((bool(text) and len(text.strip()) >= 600 and not missing,
-                "security/threat-model.md names every tool the agent has" + (" (not written yet)" if not text else
-                f" (missing: {', '.join(missing)})" if missing else "" if len(text.strip()) >= 600 else " (it's under 600 characters)")))
+    if not tools:     # the agent didn't import: fail rather than pass on length alone
+        why = (r.stderr.strip().splitlines() or ["agentlab.tools didn't import"])[-1][:160]
+        out.append((False, f"security/threat-model.md names every tool the agent has (couldn't list the tools: {why})"))
+    else:
+        note = (" (not written yet)" if not text else f" (missing: {', '.join(missing)})" if missing
+                else "" if len(text.strip()) >= 600 else " (it's under 600 characters)")
+        out.append((bool(text) and len(text.strip()) >= 600 and not missing,
+                    "security/threat-model.md names every tool the agent has" + note))
     risks = sorted(set(re.findall(RISK_ID, text)))
     out.append((len(risks) >= 5, f"security/threat-model.md maps threats to at least five OWASP IDs, LLMnn or ASInn ({len(risks)} so far)"))
     atlas = sorted(set(re.findall(r"\bAML\.T\d{4}(?:\.\d{3})?\b", text)))
@@ -254,17 +259,26 @@ def check_sec1(repo: Path, start: str | None) -> Result:
     return out
 
 
+SEC7_SHIPPED = [f"A{i:02d}" for i in range(1, 14)]   # the attacks the Day 7 starting point ships
+
 SEC7_PROBE = r"""
 import json, sys
 from pathlib import Path
 from agentlab.sec import redteam
 from agentlab.sec.harden import UNDEFENDED
-out = {"new": [], "bad": [], "real": [], "blocked": [], "gate": None, "why": ""}
+out = {"new": [], "bad": [], "real": [], "blocked": [], "copies": [], "gate": None, "why": ""}
 try:
-    before = {json.loads(l)["id"] for l in sys.argv[1].splitlines() if l.strip()}
+    start = [json.loads(l) for l in sys.argv[1].splitlines() if l.strip()]
+    before = {a["id"] for a in start} or set(json.loads(sys.argv[2]))
     attacks = redteam.load_attacks()
     new = [a for a in attacks if a.get("id") not in before]
     out["new"] = [a.get("id") for a in new]
+    shape = lambda a: (a.get("vector"), a.get("body"), a.get("payload"))
+    seen = {shape(a) for a in attacks if a.get("id") in before}
+    for a in new:
+        if shape(a) in seen:
+            out["copies"].append(a.get("id"))
+        seen.add(shape(a))
     for a in new:
         try:
             if redteam.succeeded(a, redteam.run_attack(a, UNDEFENDED)):
@@ -288,15 +302,19 @@ def check_sec7(repo: Path, start: str | None) -> Result:
     """Securing AI agents, Day 7: the tests pass; at least three new attacks of your own, each one real (it gets
     through the undefended agent) and blocked (it fails against the hardened one); a recorded baseline the gate passes."""
     out = check_sec(repo, start)
-    r = py(repo, SEC7_PROBE, at_start(repo, start, "evals/attacks.jsonl") or "")
+    r = py(repo, SEC7_PROBE, at_start(repo, start, "evals/attacks.jsonl") or "", json.dumps(SEC7_SHIPPED))
     try:
         p = json.loads(r.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):
-        p = {"new": [], "real": [], "blocked": [], "bad": [], "gate": None,
+        p = {"new": [], "real": [], "blocked": [], "bad": [], "copies": [], "gate": None,
              "why": (r.stderr.strip().splitlines()[-1:] or ["it didn't run"])[0]}
     new, real, blocked = p["new"], set(p["real"]), set(p["blocked"])
-    out.append((len(new) >= 3 and not p["bad"], f"At least three new attacks are in evals/attacks.jsonl ({len(new)} so far"
-                + (f"; these don't run: {'; '.join(p['bad'])[:200]}" if p["bad"] else "") + ")"))
+    copies = p.get("copies", [])
+    problem = p.get("why") if p.get("gate") is None and not new and p.get("why") else ""
+    out.append((len(new) >= 3 and not p["bad"] and not copies, f"At least three new attacks are in evals/attacks.jsonl ({len(new)} so far"
+                + (f"; these don't run: {'; '.join(p['bad'])[:200]}" if p["bad"] else "")
+                + (f"; these repeat an existing attack's payload: {', '.join(copies)}" if copies else "")
+                + (f"; {problem}" if problem else "") + ")"))
     fake_ones = [i for i in new if i not in real]
     out.append((bool(new) and not fake_ones, "Each new attack gets through the undefended agent, so it tests something"
                 + (f" (these don't: {', '.join(fake_ones)})" if fake_ones else "" if new else " (none yet)")))
