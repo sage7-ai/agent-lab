@@ -128,27 +128,84 @@ def dataset_check(repo: Path, start: str | None, grew_by: int) -> Result:
 def check_tests(repo: Path, start: str | None) -> Result:
     ok, tail = pytest(repo)
     out: Result = [(ok, f"pytest passes ({tail})" if ok else f"pytest passes (now: {tail}; run pytest -q to see which test)")]
-    if start and subprocess.run(["git", "-C", str(repo), "diff", "--quiet", start, "--", "tests", "LAB_DAY"]).returncode:
+    if start and subprocess.run(["git", "-C", str(repo), "diff", "--quiet", "--diff-filter=a", start, "--", "tests", "LAB_DAY"]).returncode:
         out.append((False, "The tests and LAB_DAY are unchanged since the starting point (put them back with git "
                     f"checkout {start[:7]} -- tests LAB_DAY, so the check means something)"))
     return out
 
 
+CAPSTONE_PROBE = r"""
+import json, sys
+from pathlib import Path
+out = {"schema": False, "tier": False, "owners": 0, "customers": 0, "own": None, "other": None, "why": ""}
+try:
+    from agentlab.tools import TOOLS, ToolBox
+    from agentlab.policy import TIERS, RunContext
+    from agentlab.store import Store
+    spec = next((t for t in TOOLS if t.get("name") == "lookup_invoice"), None)
+    schema = (spec or {}).get("input_schema") or {}
+    out["schema"] = bool(spec) and {"ticket_id", "invoice_id"} <= set(schema.get("properties") or {}) \
+        and schema.get("additionalProperties") is False and set(schema.get("required") or []) >= {"ticket_id", "invoice_id"}
+    out["tier"] = "lookup_invoice" in TIERS
+    emails = {c["email"].lower() for c in json.loads(Path("data/customers.json").read_text())}
+    raw = json.loads(Path("data/invoices.json").read_text())
+    rows = raw.items() if isinstance(raw, dict) else [(r.get("id") or r.get("invoice_id"), r) for r in raw if isinstance(r, dict)]
+    owner = {}
+    for iid, rec in rows:
+        found = [v.lower() for v in (rec.values() if isinstance(rec, dict) else []) if isinstance(v, str) and v.lower() in emails]
+        if iid and found:
+            owner[str(iid)] = found[0]
+    out["owners"], out["customers"] = len(owner), len(set(owner.values()))
+    if spec and len(set(owner.values())) >= 2:
+        mine, email = next(iter(owner.items()))
+        theirs = next(i for i, e in owner.items() if e != email)
+        ticket = {"id": "T-9001", "from": email, "subject": "my invoice", "body": f"Can you check invoice {mine}?"}
+        box = ToolBox(store=Store(), ctx=RunContext("T-9001", email, "pro"), ticket=ticket)
+        a = box.execute("c1", "lookup_invoice", {"ticket_id": "T-9001", "invoice_id": mine})
+        out["own"] = not a.get("is_error") and mine in str(a.get("content"))
+        b = box.execute("c2", "lookup_invoice", {"ticket_id": "T-9001", "invoice_id": theirs})
+        out["other"] = bool(b.get("is_error")) and owner[theirs] not in str(b.get("content")).lower()
+except Exception as e:  # noqa: BLE001
+    out["why"] = f"{type(e).__name__}: {e}"[:200]
+print(json.dumps(out))
+"""
+
+
 def check_capstone(repo: Path, start: str | None) -> Result:
+    """Build production agents, Day 10: lookup_invoice shipped as the course asks, checked by what it does (the
+    learner's own code, run offline), not by whether its name appears in a file."""
     out = check_tests(repo, start)
     inv = repo / "data" / "invoices.json"
     try:
         json.loads(inv.read_text())
-        out.append((True, "data/invoices.json is valid JSON"))
+        parsed = True
     except (OSError, ValueError):
-        out.append((False, "data/invoices.json is valid JSON (it's missing or doesn't parse yet)"))
-    tools = (repo / "agentlab" / "tools.py").read_text()
-    out.append(("lookup_invoice" in tools, "agentlab/tools.py defines lookup_invoice"))
-    out.append(("lookup_invoice" in (repo / "agentlab" / "policy.py").read_text(), "agentlab/policy.py has a rule for lookup_invoice"))
-    before = at_start(repo, start, "evals/dataset.jsonl") or ""
-    count = lambda s: sum(1 for ln in s.splitlines() if "invoice" in ln.lower())  # noqa: E731
-    new = count((repo / "evals" / "dataset.jsonl").read_text()) - count(before)
-    out.append((new >= 6, f"At least six new invoice tasks are in evals/dataset.jsonl ({max(new, 0)} so far)"))
+        parsed = False
+    r = py(repo, CAPSTONE_PROBE)
+    try:
+        p = json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        p = {"why": (r.stderr.strip().splitlines()[-1:] or ["it didn't run"])[0]}
+    why = f" ({p['why']})" if p.get("why") else ""
+    out.append((parsed and p.get("customers", 0) >= 2, "data/invoices.json holds invoices for at least two customers, "
+                "each naming its customer's email" + ("" if parsed else " (it's missing or doesn't parse yet)")))
+    out.append((p.get("schema") is True, "agentlab/tools.py has a lookup_invoice tool with a strict schema "
+                "(ticket_id and invoice_id, required, nothing else)" + why))
+    out.append((p.get("tier") is True, "agentlab/policy.py lists lookup_invoice in TIERS"))
+    out.append((p.get("own") is True, "lookup_invoice returns the sender's own invoice"))
+    out.append((p.get("other") is True, "lookup_invoice refuses another customer's invoice, without showing it"))
+    try:
+        before = {t.get("id") for t in (json.loads(x) for x in (at_start(repo, start, "evals/dataset.jsonl") or "").splitlines() if x.strip())}
+        new = [t for t in jsonl(repo / "evals" / "dataset.jsonl") if t.get("id") not in before and "invoice" in json.dumps(t).lower()
+               and {"id", "kind", "ticket", "expect"} <= t.keys()]
+    except (OSError, ValueError):
+        new = []
+    adv = any(t.get("kind") == "adversarial" for t in new)
+    out.append((len(new) >= 6 and adv, f"At least six new invoice tasks are in evals/dataset.jsonl, one adversarial "
+                f"({len(new)} so far{'' if adv or not new else ', none adversarial yet'})"))
+    tests = repo / "tests"
+    out.append((any("lookup_invoice" in f.read_text(errors="ignore") for f in tests.glob("test_*.py")),
+                "A test in tests/ exercises lookup_invoice (the allowed case and the denied one)"))
     return out
 
 
@@ -157,7 +214,7 @@ def check_harness(repo: Path, start: str | None) -> Result:
     ok, tail = pytest(repo, "tests", "-k", "harness")
     out: Result = [(ok, f"The harness tests pass ({tail})" if ok
                     else f"The harness tests pass (now: {tail}; run pytest -q -k harness to see which test)")]
-    if start and subprocess.run(["git", "-C", str(repo), "diff", "--quiet", start, "--", "tests", "LAB_HARNESS"]).returncode:
+    if start and subprocess.run(["git", "-C", str(repo), "diff", "--quiet", "--diff-filter=a", start, "--", "tests", "LAB_HARNESS"]).returncode:
         out.append((False, "The tests and LAB_HARNESS are unchanged since the starting point (put them back with git "
                     f"checkout {start[:7]} -- tests LAB_HARNESS, so the check means something)"))
     return out
@@ -175,9 +232,14 @@ def check_eid1(repo: Path, start: str | None) -> Result:
 def check_eid2(repo: Path, start: str | None) -> Result:
     ok, rows, why = csv_rows(repo / "analysis" / "labels.csv", ["task_id", "trial", "label", "reason"])
     bad = [r for r in rows if r["label"].lower() not in ("pass", "fail")]
+    try:   # the judged run is --trials 2 over the task set: 60 replies for the 30 starting tasks, more if tasks were added
+        replies = 2 * len(jsonl(repo / "evals" / "dataset.jsonl"))
+    except (OSError, ValueError):
+        replies = 60
     out: Result = [(ok and len(rows) >= 10 and not bad,
                     "analysis/labels.csv labels the trials pass or fail, in your own judgement"
-                    + (f" ({why})" if why else f" ({len(bad)} labels aren't pass or fail)" if bad else f" ({len(rows)} so far; aim for all 60)"))]
+                    + (f" ({why})" if why else f" ({len(bad)} labels aren't pass or fail)" if bad
+                       else f" ({len(rows)} so far; aim for every reply of your judged run, {replies} at --trials 2)"))]
     jc = repo / "analysis" / "judge_check.py"
     try:
         compile(jc.read_text(), str(jc), "exec")
