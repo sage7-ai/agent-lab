@@ -28,15 +28,12 @@ def search_kb(query: str) -> list[dict]:
     return [{"id": c.id, "title": c.title, "text": c.text} for c in _index.search(query, k=3)]
 
 
-# >>> lab day=2
 @server.tool()
 def list_kb_sections() -> list[dict]:
     """List every section of Quillbox's knowledge base: its ID (for get_kb_section) and its title."""
     return [{"id": c.id, "title": c.title} for c in _index.chunks]
 
 
-# === stub
-# <<< lab
 @server.tool()
 def get_kb_section(section_id: str) -> str:
     """Return the full text of one knowledge-base section by its ID, as returned by search_kb."""
