@@ -52,7 +52,6 @@ class Context:
 
     def fit(self, messages: list[Message]) -> list[Message]:
         """The view of `messages` to send on this call. Never mutates `messages`."""
-        # >>> lab harness=3
         self.cleared, self.compacted = 0, False
         if tokens(messages) <= self.budget:
             return messages
@@ -77,9 +76,6 @@ class Context:
         ack = {"role": "assistant", "content": [{"type": "text", "text": "Understood. Continuing from the summary."}]}
         self.compacted = True
         return [view[0], ack, summary, *_after_summary(view[cut:])]
-        # === stub
-        # return messages   # Day 3 lab: everything, every call, until the context window overflows
-        # <<< lab
 
 
 def _safe_start(m: Message) -> bool:
