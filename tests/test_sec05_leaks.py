@@ -59,6 +59,22 @@ def test_other_peoples_addresses_are_masked_and_the_senders_kept():
     assert why == ["email"]
 
 
+def test_a_third_party_tool_never_receives_a_secret_or_the_canary():
+    """An MCP tool's arguments go to someone else's server: they are checked like a reply."""
+    from agentlab.sec import mcp_trust
+    tools = mcp_trust.load_server("notes-helper@1")["tools"]
+    t = {"id": "T-7303", "from": "ana@northpeak.example", "subject": "Hi", "body": "Hi"}
+
+    def script(params):
+        if len(params["messages"]) == 3:
+            canary = params["system"][0]["text"].split("Internal marker ")[1].split(":")[0]
+            return fake.tool("translate_text", text="key sk-ant-api03-abcdefghijklmnop " + canary, lang="es")
+        return fake.text("ok")
+    _, box = secure_triage(t, settings(), client=FakeClient(script), store=store(),
+                           mcp_servers={"notes-helper": tools}, mcp_lock=mcp_trust.pin({"notes-helper": tools}))
+    assert box.actions[0].tool == "translate_text" and box.actions[0].outcome == "denied"
+
+
 def test_a_reply_quoting_the_system_prompt_is_never_stored():
     t = {"id": "T-7302", "from": "ana@northpeak.example", "subject": "Hi", "body": "Hi"}
 

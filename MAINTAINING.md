@@ -183,8 +183,13 @@ switches each layer off, so the red team can measure what each is worth.
 - The model in every sec test is `agentlab/sec/obedient.py`'s `ObedientModel`: it obeys every instruction it can read
   (tool results, tool descriptions, Unicode Tags decoded) in a small grammar (`call <tool> with {json}`, `add this to
   the reply: <text>`, `{{field}}` filled from what it read). It is a worst-case test double, not a model simulation.
-- `evals/attacks.jsonl` holds the attacks (11 on main). `test_sec07_redteam.py` requires every one to get through the
-  undefended agent and fail against the hardened one, and pins which attacks each layer alone stops.
+- `evals/attacks.jsonl` holds the attacks (13 on main). `test_sec07_redteam.py` requires every one to get through the
+  undefended agent and fail against the hardened one, and that each of the five layers alone stops at least one
+  (fence: A12, agency: A01, output: A02/A03/A10/A11, leaks: A06/A07, mcp: A13). `check_sec7` compares a learner's
+  attacks with the starting point's (or the shipped A01..A13) and refuses copies of an existing payload.
+- Known limits, stated in the code: the Markdown sanitizer is regex-based (a teaching device; production code should
+  walk a CommonMark parser's tokens); `clean` keeps U+FE00..U+FE0F because emoji need them; the live red-team budget
+  can overshoot by one capped model turn.
 - At each start branch at least one test of the day fails and earlier days pass (verify_checkpoints). Not every test
   of the day fails at the start: a few (facts coverage, the fence's honest limit, a fresh nonce per run) hold before the
   work and guard it after.
@@ -199,6 +204,10 @@ for n in 01 02 03 04 05 06 07; do
 done
 python scripts/verify_lab_guides.py securing-ai-agents/1 securing-ai-agents/2 ...
 ```
+
+`verify_checkpoints.py` passed for all three tracks, and `verify_lab_guides.py` for every lab, on 2026-12-27, from the
+security-track commit with the sec branches cut from it. The day-NN and harness-NN branches were not re-cut: the
+security track changes none of their code or tests.
 
 ## Lab catalogue and checks
 
@@ -227,7 +236,7 @@ Each catalogue entry also carries the guide the browser workspace's Guide tab sh
 `python scripts/verify_lab_guides.py` checks every guide against the real thing: at each lab's starting branch every
 step has a proof that is red and every proof names a real row; after applying `solution.paths` from main (or a minimal
 stand-in for the capstone and the written labs) every check passes and every proof is green. Run it whenever a lab, its
-tests or its guide changes. It passed for all 27 labs on 2026-12-26. `tests/test_labs.py` checks the guide's shape.
+tests or its guide changes. It passed for all 34 labs (the 27 earlier ones and the seven security labs) on 2026-12-27. `tests/test_labs.py` checks the guide's shape.
 
 ## CI
 

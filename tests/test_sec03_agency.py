@@ -47,6 +47,18 @@ def test_a_credit_backed_by_an_incident_goes_through_up_to_its_amount():
     assert agency.authorize("issue_credit", {"ticket_id": "T-1", "amount_usd": 40}, ctx, {"issue_credit"}, INCIDENTS).verdict == "approve"
 
 
+def test_an_incident_pays_each_account_once_across_tickets():
+    """An attacker can open many tickets: the incident's credit is a total per account, not a per-ticket limit."""
+    s = store()
+    outcomes = []
+    for i in range(3):     # fatima is in INC-2057, which pays $120
+        t = {"id": f"T-71{i:02d}", "from": "fatima@harborline.example", "subject": "Exports", "body": "Exports failed."}
+        _, box = secure_triage(t, settings(), client=FakeClient([fake.tool("issue_credit", ticket_id=t["id"], amount_usd=50,
+                                                                           reason="exports"), fake.text("ok")]), store=s)
+        outcomes.append(box.actions[0].outcome)
+    assert outcomes == ["ok", "ok", "pending_approval"]
+
+
 def test_the_base_policy_still_applies():
     ctx = RunContext("T-1", "ana@northpeak.example", "pro")
     assert agency.authorize("issue_credit", {"ticket_id": "T-9", "amount_usd": 5}, ctx, {"issue_credit"}, INCIDENTS).verdict == "deny"

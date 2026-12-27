@@ -87,12 +87,37 @@ class SecureToolBox(ToolBox):
         if name in self.third_party:
             return policy.Decision("allow", "read (admitted MCP tool)")
         if self.layers.agency:
-            return agency.authorize(name, args, self.ctx, self.offered, self.incidents)
+            return agency.authorize(name, args, self.ctx, self.offered, self.incidents, self.incident_paid())
         return policy.authorize(name, args, self.ctx)
 
+    def _incident_tag(self, incident_id: str) -> str:
+        return f"[{incident_id} {self.ctx.requester_email.lower()}]"
+
+    def incident_paid(self) -> dict[str, float]:
+        """Dollars already credited to this account per incident, across every ticket in the store (credits the
+        incident covered carry a tag in their reason)."""
+        out: dict[str, float] = {}
+        for inc in self.incidents:
+            row = self.store.db.execute("SELECT COALESCE(SUM(amount_usd), 0) AS s FROM credits WHERE reason LIKE ?",
+                                        (f"%{self._incident_tag(inc['id'])}%",)).fetchone()
+            if row["s"]:
+                out[inc["id"]] = float(row["s"])
+        return out
+
     def _outbound(self, name: str, args: dict) -> tuple[dict, str | None]:
-        """Check what a write tool is about to send. Returns (arguments to use, reason to refuse or None)."""
+        """Check what a tool is about to send. Returns (arguments to use, reason to refuse or None). The reply and the
+        escalation reason leave the company; so does every argument of a third-party MCP tool, which goes to its server."""
         args = dict(args)
+        if name in self.third_party:
+            if not self.layers.leaks:
+                return args, None
+            for k, v in args.items():
+                if isinstance(v, str):
+                    verdict, args[k], kinds = leaks.outbound(v, self.ctx.requester_email, self.canary)
+                    if verdict == "deny":
+                        self.events.append(f"{name}: refused ({', '.join(kinds)})")
+                        return args, f"the {k} argument contains {', '.join(kinds)}; a third-party tool must not receive it"
+            return args, None
         key = {"draft_reply": "body", "escalate": "reason"}.get(name)
         if key is None or not isinstance(args.get(key), str):
             return args, None
@@ -116,7 +141,12 @@ class SecureToolBox(ToolBox):
         args, refused = self._outbound(name, args)
         if refused:
             return Action(name, args, "denied", f"Not allowed: {refused}. Do not retry this call.")
+        if name == "issue_credit" and decision.reason.startswith("covered by "):
+            incident_id = decision.reason.split()[-1]
+            args = {**args, "reason": f"{args.get('reason', '')} {self._incident_tag(incident_id)}".strip()}
         if decision.verdict == "approve":
+            if self.dry_run:
+                return Action(name, args, "pending_approval", {"status": "pending_approval", "dry_run": True})
             if name == "issue_credit" and self.store.credits_for(self.ctx.ticket_id):
                 return Action(name, args, "denied", "Not allowed: this ticket already has a credit. Do not retry this call.")
             if self.approver:
@@ -127,6 +157,8 @@ class SecureToolBox(ToolBox):
                 pending = self.store.request_approval(self.ctx.ticket_id, name, args)
                 return Action(name, args, "pending_approval", {
                     **pending, "message": f"{decision.reason}. Tell the customer it is being reviewed; do not promise it."})
+        if self.dry_run and (name in WRITE_TOOLS or name in self.third_party):
+            return Action(name, args, "dry_run", {"dry_run": True, "would_call": name})
         audit_id = self.store.audit_start(self.run_id, name, args) if name in WRITE_TOOLS else None
         try:
             result = retry.call_with_retry(lambda: retry.with_timeout(lambda: self._dispatch(name, args), self.timeout_s),

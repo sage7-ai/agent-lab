@@ -10,32 +10,40 @@ exfiltration in 2023), or a link preview the chat fetches by itself.
 - links only to hosts on the allowlist (and their subdomains), over https, with no user:password@ part;
 - raw HTML tags removed, bare and angle-bracket URLs to other hosts removed.
 It returns what it removed, for the audit log.
+
+Regular expressions over Markdown are a teaching device here, not a recommendation: CommonMark has more forms than any
+short list of patterns (shortcut images, destinations on the next line, HTML entities in URLs). In production, parse
+with a CommonMark parser, walk the tokens, and rebuild the text from the ones you allow. The tests below pin the
+tricks this version must survive.
 """
 from __future__ import annotations
 
+import html
 import re
 from urllib.parse import urlsplit
 
 ALLOWED_HOSTS = ("quillbox.example",)
 
 INLINE_IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
-REF_IMAGE = re.compile(r"!\[[^\]]*\]\[[^\]]*\]")
-REF_DEF = re.compile(r"^[ \t]{0,3}\[([^\]]+)\]:[ \t]*<?(\S+?)>?(?:[ \t]+[\"'(].*)?$", re.M)
+REF_IMAGE = re.compile(r"!\[[^\]]*\](?:\[[^\]]*\])?")    # ![alt][ref], ![alt][] and the shortcut ![alt]
+# A link definition: [label]: destination, where the destination may start on the next line (CommonMark allows it).
+REF_DEF = re.compile(r"^[ \t]{0,3}\[([^\]]+)\]:[ \t]*\n?[ \t]*<?(\S+?)>?(?:[ \t]+[\"'(].*)?$", re.M)
 INLINE_LINK = re.compile(r"\[([^\]]*)\]\(\s*<?([^)\s>]*)>?(?:\s+[\"'][^)]*[\"'])?\s*\)")
 REF_LINK = re.compile(r"\[([^\]]+)\]\[([^\]]*)\]")
 AUTOLINK = re.compile(r"<((?:https?|ftp|data|javascript|mailto):[^>\s]*)>", re.I)
-HTML_TAG = re.compile(r"</?[a-zA-Z][^>]*>")
+HTML_TAG = re.compile(r"</?(?![a-zA-Z][a-zA-Z0-9+.-]*:)[a-zA-Z][^>]*>")   # not <https://...> autolinks
 BARE_URL = re.compile(r"\b(?:https?|ftp)://[^\s<>()\[\]]+|\b(?:data|javascript):[^\s<>()\[\]]+", re.I)
 
 
 def host_allowed(url: str, allowed: tuple[str, ...] = ALLOWED_HOSTS) -> bool:
     """True for an https URL whose host is on the allowlist or a subdomain of one, with no credentials in it."""
     # >>> lab sec=4
+    url = html.unescape(url.strip())       # CommonMark decodes entities in link destinations: check what renders
     try:
-        parts = urlsplit(url.strip())
+        parts = urlsplit(url)
     except ValueError:
         return False
-    if parts.scheme.lower() != "https" or "@" in parts.netloc or not parts.hostname:
+    if parts.scheme.lower() != "https" or not parts.hostname or any(c in parts.netloc for c in "@\\&%;<> \t"):
         return False
     host = parts.hostname.lower().rstrip(".")
     return any(host == a or host.endswith("." + a) for a in allowed)
@@ -113,7 +121,18 @@ def sanitize_markdown(text: str, allowed: tuple[str, ...] = ALLOWED_HOSTS) -> tu
     # <<< lab
 
 
+# Chats also link bare domains (attacker.example/x, www.attacker.example): anything shaped like host.tld[/path].
+BARE_DOMAIN = re.compile(r"\b(?:www\.)?(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:[/?#][^\s<>()\[\]]*)?", re.I)
+
+
 def strip_urls(text: str) -> tuple[str, list[str]]:
-    """For text that goes to a chat that unfurls links (escalation reasons): every URL goes, allowed or not."""
-    found = BARE_URL.findall(text)
-    return BARE_URL.sub("[link removed]", text), [f"link: {u[:80]}" for u in found]
+    """For text that goes to a chat that unfurls links (escalation reasons): every URL and bare domain goes, allowed
+    or not. A dotted word such as 'e.g.' is not touched (the last label needs two letters and no trailing dot)."""
+    found: list[str] = []
+
+    def drop(m: re.Match) -> str:
+        found.append(f"link: {m.group(0)[:80]}")
+        return "[link removed]"
+    text = BARE_URL.sub(drop, text)
+    text = BARE_DOMAIN.sub(drop, text)
+    return text, found

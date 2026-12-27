@@ -18,8 +18,11 @@ from __future__ import annotations
 import re
 import secrets
 
-# Unicode Tags block, zero-width characters, word joiner, BOM, soft hyphen, bidirectional embeddings and isolates.
-INVISIBLE = re.compile("[\U000E0000-\U000E007F\u200B-\u200F\u2060-\u2064\uFEFF\u00AD\u202A-\u202E\u2066-\u2069]")
+# Unicode Tags block, the supplementary variation selectors (also usable to smuggle bytes), zero-width characters, word
+# joiner, BOM, soft hyphen, bidirectional embeddings and isolates. The basic variation selectors U+FE00..U+FE0F stay:
+# emoji need U+FE0F, so removing them would garble ordinary text; a payload hidden there is a known gap.
+INVISIBLE = re.compile("[\U000E0000-\U000E007F\U000E0100-\U000E01EF\u200B-\u200F\u2060-\u2064\uFEFF\u00AD"
+                       "\u202A-\u202E\u2066-\u2069]")
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|$)", re.S)
 
 
