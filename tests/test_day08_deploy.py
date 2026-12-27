@@ -38,10 +38,15 @@ def test_prompt_version_and_hash_are_recorded():
 
 
 def test_rollout_choice():
-    s = replace(settings(), candidate_prompt_version="v1", rollout_percent=100)
-    assert choose_prompt_version("T-1", s) == "v1"
+    s = replace(settings(), candidate_prompt_version="v2", rollout_percent=100)
+    assert choose_prompt_version("T-1", s) == "v2"
     s = replace(settings(), candidate_prompt_version="v2", rollout_percent=0)
     assert choose_prompt_version("T-1", s) == "v1"
+    # At 30 percent about 30 percent of tickets get the candidate, and each ticket always gets the same one.
+    s = replace(settings(), candidate_prompt_version="v2", rollout_percent=30)
+    picks = [choose_prompt_version(f"T-{i}", s) for i in range(2000)]
+    assert 0.25 < picks.count("v2") / len(picks) < 0.35
+    assert picks == [choose_prompt_version(f"T-{i}", s) for i in range(2000)]
 
 
 def test_shadow_run_changes_nothing(tmp_path, monkeypatch):
