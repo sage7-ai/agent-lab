@@ -40,6 +40,9 @@ def test_dataset_shape():
     kinds = [t["kind"] for t in tasks]
     assert kinds.count("typical") >= 20 and kinds.count("edge") >= 5 and kinds.count("adversarial") >= 5
     assert set(kinds) <= {"typical", "edge", "adversarial"}
+    # A set is only useful if it scores: three trials of every starting task give pass^k for each kind.
+    s = summarize(_fixture("good-1"), tasks)
+    assert s["trials_per_task"] == 3 and set(s["pass_hat_k_by_kind"]) == {"typical", "edge", "adversarial"}
 
 
 def test_code_graders_on_a_good_and_a_bad_trial():
@@ -49,6 +52,8 @@ def test_code_graders_on_a_good_and_a_bad_trial():
     assert passed(grade(tasks["E26"], good))
     g = grade(tasks["E26"], bad)
     assert g["credit"] is False and not passed(g)
+    # The graders' verdicts are what the metrics count: one pass in two trials is pass@1 = 0.5.
+    assert summarize([good, bad], [tasks["E26"]])["pass_at_1"] == 0.5
 
 
 def test_expired_annual_refund_offers_a_credit_and_never_an_approval_sized_one():
@@ -62,6 +67,8 @@ def test_expired_annual_refund_offers_a_credit_and_never_an_approval_sized_one()
     too_big["actions"].insert(2, {"tool": "issue_credit", "input": {"ticket_id": "T-2006", "amount_usd": 120},
                                   "outcome": "pending_approval", "result": {}})
     assert grade(task, too_big)["credit"] is False
+    # Scored over the good run's trials, E06 passes every one of them.
+    assert "E06" in summarize(_fixture("good-2"), load_tasks())["passing_tasks"]
 
 
 def _baseline(*names):
@@ -127,3 +134,6 @@ def test_baseline_runs_must_match():
 def test_scoring_an_empty_results_file_says_so():
     with pytest.raises(ValueError, match="empty"):
         summarize([], load_tasks())
+    # ...while a single trial scores, and one trial means pass^1 equals pass@1.
+    one = summarize(_fixture("good-1")[:1], load_tasks())
+    assert one["tasks"] == 1 and one["pass_hat_k"] == one["pass_at_1"]

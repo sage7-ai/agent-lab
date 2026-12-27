@@ -68,3 +68,6 @@ def test_specs_are_sorted_and_strict():
     specs = r.specs()
     assert [s["name"] for s in specs] == ["a", "b"]
     assert specs[0]["input_schema"]["additionalProperties"] is False
+    # Strict is a promise the registry keeps: an argument the schema doesn't name comes back as an error result.
+    out = r.call("a", {"surprise": 1}, "t1")
+    assert out.get("is_error") is True and "surprise" in out["content"]

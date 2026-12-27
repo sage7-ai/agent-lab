@@ -28,6 +28,10 @@ def test_every_model_call_is_traced_with_genai_attributes(tmp_path):
         for key in ("gen_ai.request.model", "gen_ai.usage.input_tokens", "gen_ai.usage.output_tokens",
                     "cost_usd", "prompt_version", "prompt_sha", "stop_reason"):
             assert key in s
+    # Those attributes are what the dashboard is built from: one run, its category, its escalation and its cost.
+    s = summarize(spans)
+    assert s["runs"] == 1 and s["categories"] == {"billing": 1} and s["escalation_rate"] == 1.0
+    assert s["cost_per_run_p50"] == pytest.approx(sum(m["cost_usd"] for m in model))
 
 
 def test_summary(tmp_path):
