@@ -74,7 +74,7 @@ agent-lab/
     day01_probe.py  tokens | once | variance | tool
     day03_retrieval.py, day05_sweep.py, day05_batch_judge.py
     make_fixtures.py, checkpoint.py, verify_checkpoints.py
-  tests/test_dayNN_*.py   65 offline tests; conftest maps files to days
+  tests/test_dayNN_*.py   the day track's tests; conftest maps files to days. 163 tests on main; on day-10, 108 (80 run, 28 skipped)
 ```
 
 ## Starter code per day
@@ -92,7 +92,7 @@ Each exercise sits in a fence in the solution code:
 | Day | Branch | Learner implements | Stub behaviour until then | Tests |
 |---|---|---|---|---|
 | 1 | `day-01` | `pricing.cost_usd` | raises | `test_day01_pricing.py` |
-| 2 | `day-02` | `loop.run_agent` | raises | `test_day02_loop.py`, `test_day02_mcp.py` (+ add an MCP tool) |
+| 2 | `day-02` | `loop.run_agent` (with checkpoint resume), `mcp_server.list_kb_sections` | raises; the MCP tool is absent | `test_day02_loop.py`, `test_day02_mcp.py` |
 | 3 | `day-03` | `kb.BM25.search`, `kb.recall_at_k`, `context.assert_append_only` | naive word-overlap search; others raise | `test_day03_context.py` |
 | 4 | `day-04` | `metrics.pass_at_k`, `metrics.pass_hat_k`, `gate.check` | raise | `test_day04_evals.py` |
 | 5 | `day-05` | `latency.percentile` | raises | `test_day05_latency.py` |
@@ -100,9 +100,9 @@ Each exercise sits in a fence in the solution code:
 | 7 | `day-07` | `store.issue_credit` idempotency, `retry.backoff_delays`, `retry.call_with_retry` | plain insert (duplicates possible); no backoff; single attempt | `test_day07_reliability.py` |
 | 8 | `day-08` | `flags.bucket`, prompt content hash | raises; hash "unhashed" | `test_day08_deploy.py` |
 | 9 | `day-09` | `report.summarize`, `report.psi` | raise | `test_day09_observability.py` |
-| 10 | `day-10` | capstone: `lookup_invoice` tool, policy, eval tasks, v3 prompt, rollout, runbook | nothing stubbed | `test_day10_end_to_end.py` stays green |
+| 10 | `day-10` | capstone: `lookup_invoice` tool, policy, eval tasks, v3 prompt, rollout, runbook | nothing stubbed | `test_day10_end_to_end.py` stays green; `lab check` runs the learner's tool (own invoice returned, another customer's refused) |
 
-Stubs are chosen so earlier days keep working: for example, on `day-02` the policy stub allows everything, so the loop
+Every test in a day's own file fails on that day's starting branch and passes on the solution (the Day 10 end-to-end test is the exception: it guards the finished agent while the capstone is added; the capstone's own proof is `lab check`, which runs the learner's tool). Learners may add test files; changing or deleting the lab's fails the check. Stubs are chosen so earlier days keep working: for example, on `day-02` the policy stub allows everything, so the loop
 can run before Day 6.
 
 ## Checkpoint branches
@@ -121,7 +121,70 @@ for n in 01 02 03 04 05 06 07 08 09 10; do
 done
 ```
 
-`verify_checkpoints.py` passed for all ten days on 2026-12-18, including after the review fixes.
+`verify_checkpoints.py` passed for all ten days on 2026-12-27, after every day's own tests were made to fail at its start.
+
+## The harness track (Agent harnesses)
+
+SAGE7's course *Agent harnesses: the engineering around the model* builds a second thing in this repository: a minimal
+harness in `harness/`, one layer per day, standard library only. Every lab runs offline against `harness.model.ScriptedModel`
+(responses in the Messages API shape, with simulated prefix caching), so the tests are free and deterministic;
+`harness.model.ClaudeModel` drives the same harness against the real API.
+
+| Day | Branch | Learner implements | Tests |
+|---|---|---|---|
+| 1 | `harness-01` | `Harness._loop` (loop.py): stop reasons, turn limit, one message of results | `test_harness01_loop.py` |
+| 2 | `harness-02` | `validate` and `Registry.call` (tools.py) | `test_harness02_tools.py` |
+| 3 | `harness-03` | `Context.fit` (context.py): clear old tool results, then compact | `test_harness03_context.py` |
+| 4 | `harness-04` | `Session.messages`, `Memory.path` (state.py) | `test_harness04_state.py` |
+| 5 | `harness-05` | `Workspace.resolve`, `env`, `run` (sandbox.py) | `test_harness05_sandbox.py` |
+| 6 | `harness-06` | `Policy.decide`, `Policy.check` (permissions.py) | `test_harness06_permissions.py` |
+| 7 | `harness-07` | `Tracer.span`, `run_suite` (observe.py) | `test_harness07_observe.py` |
+| 8 | `harness-08` | `delegate`, `FeatureList.update` (orchestrate.py) | `test_harness08_orchestrate.py` |
+| 9 | `harness-09` | `Pricing.cost`, `Meter.hit_rate` (cost.py) | `test_harness09_cost.py` |
+| 10 | `harness-10` | `build_harness` (build.py): the capstone | `test_harness10_capstone.py` |
+
+Fences are `# >>> lab harness=N`; branches carry `LAB_HARNESS` (not `LAB_DAY`), and the two tracks never stub each
+other's code. Cut and check them like the day track:
+
+```bash
+python scripts/verify_checkpoints.py harness
+for n in 01 02 03 04 05 06 07 08 09 10; do
+  python scripts/checkpoint.py --track harness --day ${n#0} --out ../agent-lab-harness-$n
+  # then commit that tree to branch harness-$n
+done
+```
+
+`verify_checkpoints.py` passed for both tracks on 2026-12-20. Prices in `harness/cost.py` are Claude API list prices
+checked 2026-12-20; re-check them when the course's REFRESH.md review runs.
+
+## Lab catalogue and checks
+
+`labs/catalog.json` maps each course day with a lab (`<course>/<day>`) to its starting branch and to a check in
+`labs/checks.py`; `labs/lab.py` is the `lab` command the sandbox puts on the path (`lab`, `lab check`, `lab diff`,
+`lab start`). Code days check that `pytest` passes and that the tests weren't edited; written days check that the
+artefacts exist and hold together (they don't grade judgment: that's Sage's job on the course page). The sandbox image
+(sage7-platform `sandbox/lab`) carries a bare clone of this repository with every branch and starts each sandbox on the
+lab's branch. When a day's lab changes in the course, update its catalogue entry and check, and run
+`pytest tests/test_labs.py`. Course text stays out of this repository: goals here are one line in our own words.
+
+## The lab guide (steps, hints, explanations, reference)
+
+Each catalogue entry also carries the guide the browser workspace's Guide tab shows (and Sage reads):
+- `steps`: checkpoints in the order a learner works, each `{id, title, do, proof, hints}`. `proof` names the
+  `lab check --json` rows that prove the step: a test row `file::test` (`*` as a wildcard) or the start of a check row's
+  message (check messages end with live counts, so only the start is stable). The current step is the first whose proof
+  isn't all green. `hints` are three tiers: a nudge, where to look, and most of the way (shown as "Show me the next
+  step" after two). Hints describe the idea; they never paste the solution.
+- `explain` (written labs): a check row's message start to a plain sentence. `_explain` (top level) does the same for
+  every test, shared because earlier days' tests reappear on later labs.
+- `solution: {ref, paths}` (code labs): the files the workspace compares with once every check passes.
+- `gpu` (optional, default false): the lab needs a GPU sandbox. Nothing uses it yet; it is reserved so a lab can declare
+  it before GPU sandboxes exist.
+
+`python scripts/verify_lab_guides.py` checks every guide against the real thing: at each lab's starting branch every
+step has a proof that is red and every proof names a real row; after applying `solution.paths` from main (or a minimal
+stand-in for the capstone and the written labs) every check passes and every proof is green. Run it whenever a lab, its
+tests or its guide changes. It passed for all 27 labs on 2026-12-26. `tests/test_labs.py` checks the guide's shape.
 
 ## CI
 
@@ -149,3 +212,22 @@ loop above and force-push them. Course text that quotes code (file names, functi
 repository under `site/learn-private/`; keep the two in step.
 
 Day 4's alternative path links `https://app.forgein.ai/labs/evals` for learners without an API key.
+
+## Moments and AI-pair review (`lab moment`, `lab pair`)
+
+`labs/moments.py` runs three versions of a lab's function on one scenario (the naive draft and the AI proposal from
+`labs/variants.py`, and the learner's code) and prints a result card, saved to `.lab-out/` (ignored by git). Offline
+moments are deterministic and free: a scripted model plays the scenario and `moments.check_request` rejects requests
+the Messages API would reject. `--live` runs some moments on a real model through `ANTHROPIC_BASE_URL` with a hard
+budget (`LIVE_BUDGET_USD`). `tests/test_moments.py` checks, on `main`, that every moment runs and the solution beats
+both other versions; it skips itself on lab branches.
+
+The sandbox runs `labs/` from the image's copy of `main`, so a change here reaches learners with a lab image rebuild
+(sage7-platform → Actions → "sandbox lab image"). Copy `labs/` and `tests/test_moments.py` onto each `day-NN` and
+`harness-NN` branch as well (one commit on top), so a local clone on a branch has the same commands. Design, figures
+and the budget: sage7-site `docs/learn/lab2-content.md`.
+
+Adding a moment: write `before` and `ai` in `variants.py` (the AI version gets a neutral docstring and exactly one
+realistic flaw), a `moment_<x>` in `moments.py` that returns `card_for(...)`, register it in `MOMENTS` (and `LIVE` if
+it has a live mode), add the lab to `MOMENT_LABS` in `lab.py`, and add `lab pair` / `lab moment` steps to the course
+day.
