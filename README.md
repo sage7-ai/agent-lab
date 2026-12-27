@@ -8,6 +8,14 @@ follow-on course *Evals in depth* uses the same agent. All SAGE7 courses: [sage7
 The agent reads a ticket, looks up the sender, searches the knowledge base, sets a category and priority, escalates
 when policy says so, issues a service credit within limits, and drafts a reply for a person to send.
 
+## Also here: a harness from scratch
+
+`harness/` is a second, separate project for SAGE7's course *Agent harnesses: the engineering around the model*: a
+minimal agent harness built one layer a day (the loop, tools, context, state and memory, the execution environment,
+permissions, tracing and evals, orchestration, cost), standard library only, then assembled into a coding agent on
+Day 10. Its labs start on branches `harness-01` … `harness-10` and run offline (`pytest -k harness`). See
+`harness/__init__.py` for the map.
+
 ## Setup
 
 ```bash
@@ -32,6 +40,18 @@ python -m evals.gate runs/summary.json               # exits 1 on a regression
 `main` is the finished agent. `day-01` to `day-10` are the starting points for each day's lab: that day's exercises
 are stubs marked `TODO(Day N lab)`, and the `LAB_DAY` file tells pytest to skip tests for later days. Start a day with
 `git switch day-04`, make `pytest` pass, then compare with `main`.
+
+## Labs and `lab check`
+
+`labs/` holds each course day's lab: where it starts (`labs/catalog.json`) and an offline check of the work
+(`labs/checks.py`). In the SAGE7 lab sandbox the repository opens on the right starting point and `lab check` is on the
+path. Locally, from a checkout of `main`:
+
+```bash
+python labs/lab.py list                                     # every lab
+python labs/lab.py start build-production-agents/4          # switch to its starting point
+python /path/to/main/checkout/labs/lab.py check             # day branches don't carry labs/: run it from main
+```
 
 ## Layout
 
