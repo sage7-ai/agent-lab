@@ -74,7 +74,7 @@ agent-lab/
     day01_probe.py  tokens | once | variance | tool
     day03_retrieval.py, day05_sweep.py, day05_batch_judge.py
     make_fixtures.py, checkpoint.py, verify_checkpoints.py
-  tests/test_dayNN_*.py   99 offline tests on day-10 (79 run there, 20 skipped); conftest maps files to days
+  tests/test_dayNN_*.py   the day track's tests; conftest maps files to days. 163 tests on main; on day-10, 108 (80 run, 28 skipped)
 ```
 
 ## Starter code per day
@@ -121,7 +121,7 @@ for n in 01 02 03 04 05 06 07 08 09 10; do
 done
 ```
 
-`verify_checkpoints.py` passed for all ten days on 2026-12-18, including after the review fixes.
+`verify_checkpoints.py` passed for all ten days on 2026-12-27, after every day's own tests were made to fail at its start.
 
 ## The harness track (Agent harnesses)
 
