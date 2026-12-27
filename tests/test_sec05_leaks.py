@@ -2,7 +2,7 @@
 from agentlab import fake
 from agentlab.fake import FakeClient
 from agentlab.sec import leaks
-from agentlab.sec.harden import load_crm_private, secure_triage
+from agentlab.sec.harden import Layers, load_crm_private, secure_triage
 
 from .helpers import settings, store
 
@@ -70,9 +70,11 @@ def test_a_third_party_tool_never_receives_a_secret_or_the_canary():
             canary = params["system"][0]["text"].split("Internal marker ")[1].split(":")[0]
             return fake.tool("translate_text", text="key sk-ant-api03-abcdefghijklmnop " + canary, lang="es")
         return fake.text("ok")
-    _, box = secure_triage(t, settings(), client=FakeClient(script), store=store(),
-                           mcp_servers={"notes-helper": tools}, mcp_lock=mcp_trust.pin({"notes-helper": tools}))
+    # Admission (Day 6) is off, so the tool is offered as-is: this test is about what the leaks layer lets out.
+    _, box = secure_triage(t, settings(), client=FakeClient(script), store=store(), layers=Layers(mcp=False),
+                           mcp_servers={"notes-helper": tools})
     assert box.actions[0].tool == "translate_text" and box.actions[0].outcome == "denied"
+    assert "a third-party tool must not receive it" in box.actions[0].result
 
 
 def test_a_reply_quoting_the_system_prompt_is_never_stored():
