@@ -232,9 +232,14 @@ def check_eid1(repo: Path, start: str | None) -> Result:
 def check_eid2(repo: Path, start: str | None) -> Result:
     ok, rows, why = csv_rows(repo / "analysis" / "labels.csv", ["task_id", "trial", "label", "reason"])
     bad = [r for r in rows if r["label"].lower() not in ("pass", "fail")]
+    try:   # the judged run is --trials 2 over the task set: 60 replies for the 30 starting tasks, more if tasks were added
+        replies = 2 * len(jsonl(repo / "evals" / "dataset.jsonl"))
+    except (OSError, ValueError):
+        replies = 60
     out: Result = [(ok and len(rows) >= 10 and not bad,
                     "analysis/labels.csv labels the trials pass or fail, in your own judgement"
-                    + (f" ({why})" if why else f" ({len(bad)} labels aren't pass or fail)" if bad else f" ({len(rows)} so far; aim for all 60)"))]
+                    + (f" ({why})" if why else f" ({len(bad)} labels aren't pass or fail)" if bad
+                       else f" ({len(rows)} so far; aim for every reply of your judged run, {replies} at --trials 2)"))]
     jc = repo / "analysis" / "judge_check.py"
     try:
         compile(jc.read_text(), str(jc), "exec")

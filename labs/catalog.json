@@ -145,7 +145,8 @@
     "solution": {
       "ref": "main",
       "paths": [
-        "agentlab/loop.py"
+        "agentlab/loop.py",
+        "agentlab/mcp_server.py"
       ]
     }
   },
