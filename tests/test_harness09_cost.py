@@ -19,6 +19,8 @@ def test_cache_reads_and_writes_are_priced():
 def test_unknown_models_are_an_error_not_a_guess():
     with pytest.raises(KeyError):
         Pricing().cost("gpt-unknown", {"input_tokens": 1})
+    # A known model is priced on every counter it bills, cache reads included.
+    assert Pricing().cost("claude-haiku-5-5", {"cache_read_input_tokens": 1_000_000}) > 0
 
 
 def run(caching):
@@ -47,5 +49,11 @@ def test_a_harness_stops_at_its_cost_budget():
 
 def test_routing_and_percentiles():
     assert Router().pick("classify") == "claude-haiku-5-5" and Router().pick("plan") == "claude-opus-5-5"
+    # Routing is worth it only on the real bill: a mostly cached classify call costs far less on the routed model.
+    u = {"input_tokens": 2_000, "cache_read_input_tokens": 40_000, "cache_creation_input_tokens": 4_000, "output_tokens": 50}
+    cheap, dear = Pricing().cost(Router().pick("classify"), u), Pricing().cost(Router().pick("plan"), u)
+    assert 0 < cheap < dear / 5
+    # ...and that bill counts the cached tokens too: reads are cheap, not free.
+    assert cheap > Pricing().cost(Router().pick("classify"), {"input_tokens": 2_000, "output_tokens": 50})
     lat = [120, 80, 95, 300, 110, 90, 100, 105, 2000, 98]
     assert percentile(lat, 50) == 100 and percentile(lat, 95) == 2000
