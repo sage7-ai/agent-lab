@@ -1,6 +1,10 @@
+import pytest
+
 from agentlab import fake
 from agentlab.fake import FakeClient
 from agentlab.run import triage
+
+from agentlab.store import Store
 
 from .helpers import settings, store, task
 
@@ -120,3 +124,26 @@ def test_fallbacks_use_the_beta_endpoint():
     triage(T, settings().__class__(), client=client, store=store())   # default Settings: fallbacks on
     assert client.calls[0]["fallbacks"] == "default"
     assert "server-side-fallback-2026-07-01" in client.calls[0]["betas"]
+
+
+# Resuming from a checkpoint (saved after each tool round) continues the same run: same ticket, same budget.
+def test_resuming_keeps_the_turn_budget(tmp_path):
+    ckpt, db = tmp_path / "run.json", str(tmp_path / "helpdesk.db")
+    s = settings(max_turns=2)
+    crash = FakeClient([fake.tool("search_kb", query="credit"), RuntimeError("process killed")])
+    with pytest.raises(RuntimeError):
+        triage(T, s, client=crash, store=Store(db), checkpoint_path=ckpt)
+    # One turn was used before the crash, so the resumed run gets one more, not two.
+    resume = FakeClient([fake.tool("search_kb", query="credit"), fake.tool("search_kb", query="again"), fake.text("x")])
+    result, _ = triage(T, s, client=resume, store=Store(db), checkpoint_path=ckpt)
+    assert result.status == "max_turns" and len(resume.calls) == 1
+
+
+def test_a_checkpoint_from_another_ticket_is_refused(tmp_path):
+    ckpt, db = tmp_path / "run.json", str(tmp_path / "helpdesk.db")
+    crash = FakeClient([fake.tool("search_kb", query="credit"), RuntimeError("process killed")])
+    with pytest.raises(RuntimeError):
+        triage(T, settings(), client=crash, store=Store(db), checkpoint_path=ckpt)
+    other = task("E01")["ticket"]
+    with pytest.raises(ValueError, match="belongs to ticket"):
+        triage(other, settings(), client=FakeClient([fake.text("x")]), store=Store(db), checkpoint_path=ckpt)
