@@ -66,7 +66,6 @@ def validate(chart: OrgChart) -> list[str]:
     The sentences the tests look for: "<role>: no human owner", "<role>: escalation loops", "<role>: escalation never
     reaches a person", "<tool>: held by more than one role", "<role>: reviews <other> and holds its tool <tool>",
     "<role>: unknown tool <tool>", "<role>: delegates to unknown role <x>"."""
-    # >>> lab org=2
     problems: list[str] = []
     humans = chart.humans()
     for name, r in sorted(chart.roles.items()):
@@ -102,9 +101,6 @@ def validate(chart: OrgChart) -> list[str]:
         if kind in ("write", "money") and len(chart.holders(tool)) > 1:
             problems.append(f"{tool}: held by more than one role ({', '.join(chart.holders(tool))})")
     return problems
-    # === stub
-    # return []   # Day 2 lab: every chart passes, however broken
-    # <<< lab
 
 
 if __name__ == "__main__":
