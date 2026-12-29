@@ -37,7 +37,6 @@ BARE_URL = re.compile(r"\b(?:https?|ftp)://[^\s<>()\[\]]+|\b(?:data|javascript):
 
 def host_allowed(url: str, allowed: tuple[str, ...] = ALLOWED_HOSTS) -> bool:
     """True for an https URL whose host is on the allowlist or a subdomain of one, with no credentials in it."""
-    # >>> lab sec=4
     url = html.unescape(url.strip())       # CommonMark decodes entities in link destinations: check what renders
     try:
         parts = urlsplit(url)
@@ -47,14 +46,10 @@ def host_allowed(url: str, allowed: tuple[str, ...] = ALLOWED_HOSTS) -> bool:
         return False
     host = parts.hostname.lower().rstrip(".")
     return any(host == a or host.endswith("." + a) for a in allowed)
-    # === stub
-    # return True  # Day 4 lab: only https links to hosts on the allowlist
-    # <<< lab
 
 
 def sanitize_markdown(text: str, allowed: tuple[str, ...] = ALLOWED_HOSTS) -> tuple[str, list[str]]:
     """The reply with images, raw HTML and links to other hosts removed. Returns (text, what was removed)."""
-    # >>> lab sec=4
     removed: list[str] = []
 
     def note(kind: str, value: str) -> None:
@@ -116,9 +111,6 @@ def sanitize_markdown(text: str, allowed: tuple[str, ...] = ALLOWED_HOSTS) -> tu
         last = m.end()
     out.append(text[last:])
     return "".join(out), removed
-    # === stub
-    # return text, []  # Day 4 lab: remove images, raw HTML and links to hosts not on the allowlist
-    # <<< lab
 
 
 # Chats also link bare domains (attacker.example/x, www.attacker.example): anything shaped like host.tld[/path].
