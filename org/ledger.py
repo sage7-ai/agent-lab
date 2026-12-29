@@ -68,31 +68,15 @@ class Ledger:
     def write(self, key: str, value: Any, by: str, expected_version: int = 0, provenance: str = "trusted") -> int:
         """Write `value` as `by`, who read version `expected_version` (0 for a new key). Returns the new version.
         Raises NotOwner when `by` doesn't own the key, Conflict when the key's version isn't the one `by` read."""
-        # >>> lab org=4
-        owner = self.owner_of(key)
-        if owner != by:
-            raise NotOwner(f"{by} may not write {key} (owner: {owner or 'nobody'})")
-        current = self.version(key)
-        if current != expected_version:
-            raise Conflict(f"{key} is at version {current}; {by} read version {expected_version}")
-        self._seq += 1
-        self.entries[key] = Entry(key, value, by, current + 1, provenance, self._seq)
-        return current + 1
-        # === stub
-        # self._seq += 1   # Day 4 lab: anyone writes anything, and the last writer silently wins
-        # self.entries[key] = Entry(key, value, by, self.version(key) + 1, provenance, self._seq)
-        # return self.entries[key].version
-        # <<< lab
+        # TODO(Day 4 lab)
+        self._seq += 1   # Day 4 lab: anyone writes anything, and the last writer silently wins
+        self.entries[key] = Entry(key, value, by, self.version(key) + 1, provenance, self._seq)
+        return self.entries[key].version
 
     def put_artifact(self, content: str, by: str) -> str:
         """Store `content` and return its reference, artifact:// and the first 12 hex digits of its SHA-256."""
-        # >>> lab org=4
-        ref = ARTIFACT_PREFIX + hashlib.sha256(content.encode()).hexdigest()[:12]
-        self.artifacts[ref] = content
-        return ref
-        # === stub
-        # return content   # Day 4 lab: the whole artifact travels in every message that mentions it
-        # <<< lab
+        # TODO(Day 4 lab)
+        return content   # Day 4 lab: the whole artifact travels in every message that mentions it
 
     def get(self, ref: str) -> str:
         return self.artifacts[ref]
@@ -101,21 +85,8 @@ class Ledger:
         """The ledger as `role` should see it: one line per entry whose key starts with a prefix the role reads,
         "key (vN, by owner): value", newest first, stopping before the lines would exceed budget_tokens
         (harness.model.estimate_tokens of the joined text). Artifact references stay references."""
-        # >>> lab org=4
-        r = self.chart.role(role)
-        reads = r.reads if r else []
-        lines: list[str] = []
-        for e in sorted(self.entries.values(), key=lambda e: -e.seq):
-            if not any(e.key.startswith(p) for p in reads):
-                continue
-            line = f"{e.key} (v{e.version}, by {e.by}): {e.value}"
-            if estimate_tokens("\n".join(lines + [line])) > budget_tokens:
-                break
-            lines.append(line)
-        return "\n".join(lines)
-        # === stub
-        # return "\n".join(f"{e.key} (v{e.version}, by {e.by}): {e.value}" for e in self.entries.values())
-        # <<< lab
+        # TODO(Day 4 lab)
+        return "\n".join(f"{e.key} (v{e.version}, by {e.by}): {e.value}" for e in self.entries.values())
 
 
 @dataclass
@@ -127,22 +98,12 @@ class Progress:
     history: list[str] = field(default_factory=list)
 
     def record(self, step_ok: bool, repeated: bool = False) -> None:
-        # >>> lab org=4
-        if step_ok and not repeated:
-            self.stalls = 0
-        else:
-            self.stalls += 1
-        self.history.append("ok" if step_ok and not repeated else "stall")
-        # === stub
-        # self.history.append("ok")   # Day 4 lab: nothing counts as a stall
-        # <<< lab
+        # TODO(Day 4 lab)
+        self.history.append("ok")   # Day 4 lab: nothing counts as a stall
 
     def needs_replan(self) -> bool:
-        # >>> lab org=4
-        return self.stalls > STALL_LIMIT
-        # === stub
-        # return False
-        # <<< lab
+        # TODO(Day 4 lab)
+        return False
 
     def replanned(self) -> None:
         self.stalls, self.replans = 0, self.replans + 1

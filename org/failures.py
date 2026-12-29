@@ -63,43 +63,8 @@ def load_trace(path: str | Path) -> tuple[list[dict], set[str]]:
 
 def detect(events: list[dict], chart=None) -> set[str]:
     """The MODES codes present in a trace, by the rules in the module docstring. `chart` defaults to Quillbox's."""
-    # >>> lab org=6
-    chart = chart or load()
-    found: set[str] = set()
-    counts: dict[str, int] = {}
-    ship_at = next((i for i, e in enumerate(events) if e["type"] == "ship"), None)
-    for i, e in enumerate(events):
-        if e["type"] != "tool":
-            continue
-        role = chart.role(e["agent"])
-        if role is not None and not role.human and e["tool"] not in role.tools:
-            found.add("FM-1.2")
-        key = e["agent"] + "|" + e["tool"] + "|" + json.dumps(e.get("args", {}), sort_keys=True)
-        counts[key] = counts.get(key, 0) + 1
-        if counts[key] >= REPEAT_LIMIT:
-            found.add("FM-1.3")
-        for fact in e.get("facts", []):
-            later = " ".join(str(x.get("text", "")) + " " + str(x.get("value", "")) for x in events[i + 1:]
-                             if x["type"] in ("report", "ledger"))
-            if fact.lower() not in later.lower():
-                found.add("FM-2.4")
-    if any(e["type"] == "stop" and e.get("reason") == "max_turns" for e in events):
-        found.add("FM-1.5")
-    if ship_at is not None:
-        if any(e["type"] not in ("stop",) for e in events[ship_at + 1:]):
-            found.add("FM-1.5")
-        before = events[:ship_at]
-        planned = {r for e in before if e["type"] == "plan" for r in e.get("subtasks", [])}
-        reported = {e["agent"] for e in before if e["type"] == "report"}
-        if planned - reported:
-            found.add("FM-3.1")
-        last_draft = max((i for i, e in enumerate(before) if e["type"] == "tool" and e["tool"] == "draft_reply"), default=-1)
-        if not any(e["type"] == "review" and e.get("verdict") == "approve" for e in before[last_draft + 1:]):
-            found.add("FM-3.2")
-    return found
-    # === stub
-    # return set()   # Day 6 lab: every trace looks healthy
-    # <<< lab
+    # TODO(Day 6 lab)
+    return set()   # Day 6 lab: every trace looks healthy
 
 
 def main(paths: list[str]) -> int:

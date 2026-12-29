@@ -66,45 +66,8 @@ def validate(chart: OrgChart) -> list[str]:
     The sentences the tests look for: "<role>: no human owner", "<role>: escalation loops", "<role>: escalation never
     reaches a person", "<tool>: held by more than one role", "<role>: reviews <other> and holds its tool <tool>",
     "<role>: unknown tool <tool>", "<role>: delegates to unknown role <x>"."""
-    # >>> lab org=2
-    problems: list[str] = []
-    humans = chart.humans()
-    for name, r in sorted(chart.roles.items()):
-        if r.human:
-            continue
-        if r.owner not in humans:
-            problems.append(f"{name}: no human owner")
-        for t in r.tools:
-            if t not in chart.tool_kinds:
-                problems.append(f"{name}: unknown tool {t}")
-        for d in r.delegates_to:
-            if d not in chart.roles:
-                problems.append(f"{name}: delegates to unknown role {d}")
-        seen, cur, hops = [name], r.escalates_to, 0
-        while True:
-            if cur in humans:
-                break
-            hops += 1
-            if cur in seen:
-                problems.append(f"{name}: escalation loops")
-                break
-            if cur not in chart.roles or hops >= MAX_ESCALATION_HOPS:
-                problems.append(f"{name}: escalation never reaches a person")
-                break
-            seen.append(cur)
-            cur = chart.roles[cur].escalates_to
-        for other in r.reviews:
-            o = chart.roles.get(other)
-            for t in (o.tools if o else []):
-                if t in r.tools and chart.tool_kinds.get(t) in ("write", "money"):
-                    problems.append(f"{name}: reviews {other} and holds its tool {t}")
-    for tool, kind in sorted(chart.tool_kinds.items()):
-        if kind in ("write", "money") and len(chart.holders(tool)) > 1:
-            problems.append(f"{tool}: held by more than one role ({', '.join(chart.holders(tool))})")
-    return problems
-    # === stub
-    # return []   # Day 2 lab: every chart passes, however broken
-    # <<< lab
+    # TODO(Day 2 lab)
+    return []   # Day 2 lab: every chart passes, however broken
 
 
 if __name__ == "__main__":
