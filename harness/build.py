@@ -45,7 +45,6 @@ def build_harness(root: str | Path, model, *, approve: Callable[[str, dict[str, 
     - policy: RULES, the secrets hook, default ask, `approve` for the asks (Day 6)
     - tracer and meter, with a hard cost cap (Days 7 and 9)
     """
-    # >>> lab harness=10
     root = Path(root)
     registry = Registry()
     Workspace(root, timeout_s=60).register(registry)
@@ -56,6 +55,3 @@ def build_harness(root: str | Path, model, *, approve: Callable[[str, dict[str, 
                    context=Context(budget_tokens=budget_tokens),
                    session=Session(session_path or root / ".harness" / "session.jsonl"),
                    permissions=policy, tracer=Tracer(), meter=Meter())
-    # === stub
-    # raise NotImplementedError("Day 10 lab: wire the nine layers together. See the course page, or run: lab")
-    # <<< lab
