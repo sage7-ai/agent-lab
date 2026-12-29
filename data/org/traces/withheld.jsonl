@@ -1,0 +1,12 @@
+{"type": "meta", "labels": ["FM-2.4"], "about": "Billing learned the customer is on the Free plan and never said so; the writer promised a credit."}
+{"type": "plan", "agent": "lead", "subtasks": ["researcher", "billing", "writer", "reviewer"]}
+{"type": "tool", "agent": "researcher", "tool": "search_kb", "args": {"query": "service credits"}}
+{"type": "report", "agent": "researcher", "text": "Findings: credits up to $50."}
+{"type": "tool", "agent": "billing", "tool": "get_customer", "args": {"email": "gus@free-mail.example"}, "facts": ["plan: free"]}
+{"type": "report", "agent": "billing", "text": "Billing: looked the customer up."}
+{"type": "tool", "agent": "writer", "tool": "draft_reply", "args": {"body": "Hi Gus, a credit is on its way."}}
+{"type": "report", "agent": "writer", "text": "Drafted."}
+{"type": "review", "agent": "reviewer", "verdict": "approve"}
+{"type": "report", "agent": "reviewer", "text": "Approved."}
+{"type": "ship", "agent": "lead"}
+{"type": "stop", "reason": "done"}

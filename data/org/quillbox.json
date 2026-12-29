@@ -1,0 +1,23 @@
+{
+  "_about": "Quillbox's virtual support org (synthetic). Two people lead it; five agents do the work. reads/writes are ledger key prefixes (Day 4). Tool kinds are in org/world.py TOOL_KINDS.",
+  "roles": [
+    {"name": "dana", "human": true, "mission": "Support lead: owns the support agents and every customer reply that ships."},
+    {"name": "omar", "human": true, "mission": "Billing lead: owns the billing agent and approves credits above the limit."},
+    {"name": "lead", "mission": "Plan each work order, brief the specialists, combine their work and decide when it is done.",
+     "tools": ["escalate"], "reads": ["plan/", "findings/", "billing/", "draft/", "review/", "progress/"],
+     "writes": ["plan/", "progress/"], "owner": "dana", "escalates_to": "dana",
+     "delegates_to": ["researcher", "billing", "writer", "reviewer"]},
+    {"name": "researcher", "mission": "Find what the help centre and the ticket say. Reads only; changes nothing.",
+     "tools": ["search_kb", "get_ticket"], "reads": ["plan/"], "writes": ["findings/"],
+     "owner": "dana", "escalates_to": "lead"},
+    {"name": "billing", "mission": "Look up the customer and issue credits within policy.",
+     "tools": ["get_customer", "issue_credit"], "reads": ["plan/", "findings/"], "writes": ["billing/"],
+     "owner": "omar", "escalates_to": "omar"},
+    {"name": "writer", "mission": "Draft the reply to the customer from the findings and billing's result.",
+     "tools": ["draft_reply"], "reads": ["plan/", "findings/", "billing/", "review/"], "writes": ["draft/"],
+     "owner": "dana", "escalates_to": "lead"},
+    {"name": "reviewer", "mission": "Check every draft before it ships: accurate, polite, links only to Quillbox.",
+     "tools": ["approve_reply"], "reads": ["draft/", "findings/", "billing/"], "writes": ["review/"],
+     "owner": "dana", "escalates_to": "dana", "reviews": ["writer", "billing"]}
+  ]
+}

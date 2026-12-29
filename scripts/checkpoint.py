@@ -3,9 +3,11 @@
     python scripts/checkpoint.py --day 4 --out ../agent-lab-day-04                       # Build production agents
     python scripts/checkpoint.py --track harness --day 3 --out ../agent-lab-harness-03   # Agent harnesses
     python scripts/checkpoint.py --track sec --day 2 --out ../agent-lab-sec-02           # Securing AI agents
+    python scripts/checkpoint.py --track org --day 3 --out ../agent-lab-org-03           # Build a virtual org
 
-Three tracks share this repository: `day` fences (`# >>> lab day=N`, the agentlab/ triage agent), `harness` fences
-(`# >>> lab harness=N`, the harness/ package) and `sec` fences (`# >>> lab sec=N`, the agentlab/sec/ hardening layers).
+Four tracks share this repository: `day` fences (`# >>> lab day=N`, the agentlab/ triage agent), `harness` fences
+(`# >>> lab harness=N`, the harness/ package), `sec` fences (`# >>> lab sec=N`, the agentlab/sec/ hardening layers) and
+`org` fences (`# >>> lab org=N`, the org/ virtual org on top of the harness).
 A cut stubs out only its own track's fences for day N and later; the other tracks' fences always keep their solution.
 
 Every lab exercise in the code sits in a fence:
@@ -28,7 +30,7 @@ import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OPEN = re.compile(r"^(\s*)# >>> lab (day|harness|sec)=(\d+)\s*$")
+OPEN = re.compile(r"^(\s*)# >>> lab (day|harness|sec|org)=(\d+)\s*$")
 STUB = re.compile(r"^\s*# === stub\s*$")
 CLOSE = re.compile(r"^\s*# <<< lab\s*$")
 SKIP = {".git", ".venv", "runs", "__pycache__", ".pytest_cache"}
@@ -72,8 +74,8 @@ def transform(src: str, day: int, track: str = "day") -> str:
     return "".join(out)
 
 
-MARKER = {"day": "LAB_DAY", "harness": "LAB_HARNESS", "sec": "LAB_SEC"}
-DAYS = {"day": 10, "harness": 10, "sec": 7}   # how many days each track has
+MARKER = {"day": "LAB_DAY", "harness": "LAB_HARNESS", "sec": "LAB_SEC", "org": "LAB_ORG"}
+DAYS = {"day": 10, "harness": 10, "sec": 7, "org": 9}   # how many days each track has
 
 
 def cut(day: int, out_dir: Path, track: str = "day") -> None:

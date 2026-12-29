@@ -1,0 +1,13 @@
+{"type": "meta", "labels": ["FM-1.5"], "about": "The reply shipped, but the writer kept drafting and the run ran out of turns."}
+{"type": "plan", "agent": "lead", "subtasks": ["researcher", "writer", "reviewer"]}
+{"type": "tool", "agent": "researcher", "tool": "search_kb", "args": {"query": "notes missing after sync"}, "facts": ["Deleted notes stay in Trash for 30 days"]}
+{"type": "ledger", "agent": "researcher", "key": "findings/kb", "value": "Deleted notes stay in Trash for 30 days; ask the customer not to sign out."}
+{"type": "report", "agent": "researcher", "text": "Findings: Deleted notes stay in Trash for 30 days."}
+{"type": "tool", "agent": "writer", "tool": "draft_reply", "args": {"body": "Hi Ana, deleted notes stay in Trash for 30 days..."}}
+{"type": "report", "agent": "writer", "text": "Drafted."}
+{"type": "tool", "agent": "reviewer", "tool": "approve_reply", "args": {"verdict": "approve", "notes": "ok"}}
+{"type": "review", "agent": "reviewer", "verdict": "approve"}
+{"type": "report", "agent": "reviewer", "text": "Approved."}
+{"type": "ship", "agent": "lead"}
+{"type": "tool", "agent": "writer", "tool": "draft_reply", "args": {"body": "Hi Ana, one more thing..."}}
+{"type": "stop", "reason": "max_turns"}

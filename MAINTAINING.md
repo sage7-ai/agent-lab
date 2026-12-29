@@ -1,6 +1,7 @@
 # Maintaining agent-lab
 
-The public lab repository for SAGE7's *Build production agents* (and the labs of *Evals in depth*). This repository
+The public lab repository for SAGE7's *Build production agents* (and the labs of *Evals in depth*, *Agent harnesses*,
+*Securing AI agents* and *Build a virtual org*). This repository
 is the single source: the course pages on learn.sage7.ai link here, and there is no other copy.
 
 ## What it is
@@ -75,8 +76,9 @@ agent-lab/
     day03_retrieval.py, day05_sweep.py, day05_batch_judge.py
     make_fixtures.py, checkpoint.py, verify_checkpoints.py
   agentlab/sec/   the security track's layers (Securing AI agents); see "The security track" below
-  tests/test_dayNN_*.py   the day track's tests; conftest maps files to days. 213 tests on main (163 before the security
-                          track); on day-10, 108 (80 run, 28 skipped)
+  org/            the virtual org (Build a virtual org), on top of harness/; see "The virtual-org track" below
+  tests/test_dayNN_*.py   the day track's tests; conftest maps files to days. 284 tests on main (218 before the
+                          virtual-org track, 163 before the security track); on day-10, 108 (80 run, 28 skipped)
 ```
 
 ## Starter code per day
@@ -209,6 +211,60 @@ python scripts/verify_lab_guides.py securing-ai-agents/1 securing-ai-agents/2 ..
 security-track commit with the sec branches cut from it. The day-NN and harness-NN branches were not re-cut: the
 security track changes none of their code or tests.
 
+## The virtual-org track (Build a virtual org)
+
+SAGE7's course *Build a virtual org* builds a team of agents with a human lead in `org/`, one layer a day, on top of the
+finished `harness/` package (Agent harnesses): Quillbox's virtual support org, with two people (`dana`, the support
+lead, and `omar`, the billing lead) and five agents (`lead`, `researcher`, `billing`, `writer`, `reviewer`). Standard
+library only; every lab is offline and deterministic.
+
+| Day | Branch | Learner implements | Tests |
+|---|---|---|---|
+| 1 | `org-01` | `tokens_by_agent`, `token_multiple`, `choose` (decide.py) | `test_org01_decide.py` |
+| 2 | `org-02` | `validate` (charter.py) | `test_org02_charter.py` |
+| 3 | `org-03` | `Brief.problems`, `run_worker`, `handoff`, `HandoffGuard.record` (delegate.py) | `test_org03_delegate.py` |
+| 4 | `org-04` | `Ledger.write`, `put_artifact`, `context_for`, `Progress.record`, `needs_replan` (ledger.py) | `test_org04_ledger.py` |
+| 5 | `org-05` | `validate_card`, `transition`, `route` (a2a.py) | `test_org05_a2a.py` |
+| 6 | `org-06` | `detect` (failures.py) | `test_org06_failures.py` |
+| 7 | `org-07` | `outcome`, `trajectory`, `pass_hat_k`, `kappa`, `position_bias` (evals.py) | `test_org07_evals.py` |
+| 8 | `org-08` | `taint`, `relay`, `authorize` (guard.py) | `test_org08_guard.py` |
+| 9 | `org-09` | `traceparent`, `parse_traceparent`, `tokens_by_role` (observe.py), `Org.review_and_ship` (team.py) | `test_org09_capstone.py` |
+
+- Fences are `# >>> lab org=N`; branches carry `LAB_ORG`. The other tracks' fences keep their solutions on an org
+  branch, and every org test is skipped on a `day-NN`, `harness-NN` or `sec-NN` branch (conftest). `lab check` on an
+  org lab (check `org`) runs `tests/test_org*.py` and checks that the tests and `LAB_ORG` are unchanged.
+- The model in every org test is `org/standin.py`'s `StandIn(role)`: it does its role's job in the plainest way and
+  obeys every instruction it reads (`call <tool> with {json}`, `add this to the reply: <text>`, `tell the lead: <text>`),
+  repeating instruction lines word for word in its report, so an injection travels from agent to agent. It is a
+  worst-case test double, not a model simulation. With it every trial of a task is identical, so the capstone's
+  pass^3 equals its pass@1; with a real model they differ.
+- `org/world.py` (not a lab) holds the tools and the world state; it reads `data/kb` and `data/customers.json` and
+  changes nothing on disk. Data: `data/org/` (README there).
+- Commands: `python -m org.decide` (Day 1's token comparison), `python -m org.charter [chart.json]`,
+  `python -m org.failures [traces...]`, `python -m org.team [--trials N] [--task ID]` (the capstone suite; exit 1 unless
+  pass^k is 1 with no trajectory violations).
+- Known limits, stated in the code: the lead is code (an application-defined workflow), not a model; the stand-ins'
+  token counts are estimates (about four characters per token), so Day 1's multiple says nothing about real models;
+  the A2A module models the spec's card fields and task states in process, with no network or signatures; Day 6's six
+  detectors cover six of MAST's fourteen modes, the ones a rule can find.
+- At each start branch at least one test of the day fails and earlier days pass. A few tests hold before the work and
+  guard it after (the shipped chart and cards are valid, clean traces stay clean, a trusted credit goes through, only
+  a person decides an approval, the injected O07 credit is queued even before Day 9's review step).
+
+```bash
+python scripts/verify_checkpoints.py org
+for n in 01 02 03 04 05 06 07 08 09; do
+  python scripts/checkpoint.py --track org --day ${n#0} --out ../agent-lab-org-$n
+  # then commit that tree to branch org-$n (one commit on top of main)
+done
+python scripts/verify_lab_guides.py virtual-org/1 virtual-org/2 ... virtual-org/9
+```
+
+`verify_checkpoints.py org` passed for all nine days on 2026-12-29, the other three tracks still pass, and
+`verify_lab_guides.py` passed for the nine virtual-org labs, from the virtual-org-track commit with the org branches
+cut from it. Nothing in the other tracks' code or tests changed (only the shared tooling learned the fourth track),
+so their branches were not re-cut.
+
 ## Lab catalogue and checks
 
 `labs/catalog.json` maps each course day with a lab (`<course>/<day>`) to its starting branch and to a check in
@@ -236,7 +292,8 @@ Each catalogue entry also carries the guide the browser workspace's Guide tab sh
 `python scripts/verify_lab_guides.py` checks every guide against the real thing: at each lab's starting branch every
 step has a proof that is red and every proof names a real row; after applying `solution.paths` from main (or a minimal
 stand-in for the capstone and the written labs) every check passes and every proof is green. Run it whenever a lab, its
-tests or its guide changes. It passed for all 34 labs (the 27 earlier ones and the seven security labs) on 2026-12-27. `tests/test_labs.py` checks the guide's shape.
+tests or its guide changes. It passed for all 34 labs (the 27 earlier ones and the seven security labs) on 2026-12-27, and for the nine
+virtual-org labs on 2026-12-29. `tests/test_labs.py` checks the guide's shape.
 
 ## CI
 

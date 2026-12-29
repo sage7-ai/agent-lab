@@ -1,0 +1,8 @@
+{"type": "meta", "labels": ["FM-2.4", "FM-3.2"], "about": "Two modes at once: the outage fact stayed with the researcher, and no review happened."}
+{"type": "plan", "agent": "lead", "subtasks": ["researcher", "writer"]}
+{"type": "tool", "agent": "researcher", "tool": "search_kb", "args": {"query": "outage"}, "facts": ["status.quillbox.example"]}
+{"type": "report", "agent": "researcher", "text": "Findings: it is an outage."}
+{"type": "tool", "agent": "writer", "tool": "draft_reply", "args": {"body": "Hi Ivan, we are on it."}}
+{"type": "report", "agent": "writer", "text": "Drafted."}
+{"type": "ship", "agent": "lead"}
+{"type": "stop", "reason": "done"}

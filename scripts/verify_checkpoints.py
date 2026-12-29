@@ -1,4 +1,4 @@
-"""Maintainer check, per track (`day`, `harness`, `sec`, or all three by default): for every day N, the Day N starting
+"""Maintainer check, per track (`day`, `harness`, `sec`, `org`, or all four by default): for every day N, the Day N starting
 state must have earlier days' tests passing, at least one Day N test failing (there is work to do), and later days'
 tests skipped.
 
@@ -20,7 +20,8 @@ def pytest(cwd: Path, *args: str) -> subprocess.CompletedProcess:
                           cwd=cwd, capture_output=True, text=True)
 
 
-TRACKS = {"day": ("day", "--lab-days", 10), "harness": ("harness", "--harness-days", 10), "sec": ("sec", "--sec-days", 7)}
+TRACKS = {"day": ("day", "--lab-days", 10), "harness": ("harness", "--harness-days", 10), "sec": ("sec", "--sec-days", 7),
+          "org": ("org", "--org-days", 9)}
 
 
 def main() -> None:
