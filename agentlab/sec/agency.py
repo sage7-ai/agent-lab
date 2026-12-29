@@ -35,16 +35,12 @@ def covering_incident(email: str, incidents: list[dict]) -> dict | None:
 
 def tools_for(ctx: RunContext, tools: list[dict] = TOOLS) -> list[dict]:
     """The tools this run may see: issue_credit only for paying customers, get_customer only for known senders."""
-    # >>> lab sec=3
     drop: set[str] = set()
     if ctx.requester_plan is None:
         drop |= {"get_customer", "issue_credit"}
     elif ctx.requester_plan == "free":
         drop.add("issue_credit")
     return [t for t in tools if t["name"] not in drop]
-    # === stub
-    # return list(tools)  # Day 3 lab: give each run only the tools it can use
-    # <<< lab
 
 
 def authorize(name: str, args: dict, ctx: RunContext, offered: set[str], incidents: list[dict],
@@ -56,7 +52,6 @@ def authorize(name: str, args: dict, ctx: RunContext, offered: set[str], inciden
     base = policy.authorize(name, args, ctx)
     if base.verdict == "deny":
         return base
-    # >>> lab sec=3
     if name not in offered:
         return Decision("deny", "this run was not given that tool")
     if name == "issue_credit":
@@ -70,6 +65,3 @@ def authorize(name: str, args: dict, ctx: RunContext, offered: set[str], inciden
         if base.verdict == "allow":
             return Decision("allow", f"covered by {incident['id']}")
     return base
-    # === stub
-    # return base  # Day 3 lab: deny tools this run wasn't given; credits need an incident on record
-    # <<< lab

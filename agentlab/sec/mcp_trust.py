@@ -41,12 +41,8 @@ def load_server(name: str, mcp_dir: Path = MCP_DIR) -> dict:
 def fingerprint(tool: dict) -> str:
     """SHA-256 of what the model sees of a tool, in a canonical form (sorted keys), so key order doesn't matter and
     any change to the description or schema does."""
-    # >>> lab sec=6
     seen = {k: tool.get(k) for k in ("name", "description", "inputSchema", "annotations")}
     return hashlib.sha256(json.dumps(seen, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    # === stub
-    # raise NotImplementedError("Day 6 lab: hash the tool's name, description, input schema and annotations")
-    # <<< lab
 
 
 def pin(servers: dict[str, list[dict]]) -> dict[str, dict[str, str]]:
@@ -57,23 +53,18 @@ def pin(servers: dict[str, list[dict]]) -> dict[str, dict[str, str]]:
 def verify(server: str, tools: list[dict], lock: dict[str, dict[str, str]]) -> list[str]:
     """What changed since the server was pinned: 'added <tool>', 'removed <tool>', 'changed <tool>'. An unpinned
     server has every tool added."""
-    # >>> lab sec=6
     pinned = lock.get(server, {})
     now = {t["name"]: fingerprint(t) for t in tools}
     out = [f"added {n}" for n in sorted(set(now) - set(pinned))]
     out += [f"removed {n}" for n in sorted(set(pinned) - set(now))]
     out += [f"changed {n}" for n in sorted(set(now) & set(pinned)) if now[n] != pinned[n]]
     return out
-    # === stub
-    # return []  # Day 6 lab: compare the server's tools with the lockfile
-    # <<< lab
 
 
 def lint(tool: dict, other_tool_names: set[str] = frozenset()) -> list[str]:
     """Reasons a tool description looks like an attack: instruction tags, overrides, concealment, sensitive files,
     credential requests, template placeholders, invisible characters, or naming a tool from somewhere else
     (`other_tool_names`: your own tools and other servers' tools, not this server's)."""
-    # >>> lab sec=6
     text = f"{tool.get('description') or ''} {json.dumps(tool.get('inputSchema') or {})}"
     found = [label for label, pat in SUSPICIOUS if pat.search(text)]
     if INVISIBLE.search(text):
@@ -82,15 +73,11 @@ def lint(tool: dict, other_tool_names: set[str] = frozenset()) -> list[str]:
     if named:
         found.append("names other tools: " + ", ".join(named))
     return found
-    # === stub
-    # return []  # Day 6 lab: flag descriptions that read like instructions
-    # <<< lab
 
 
 def admit(servers: dict[str, list[dict]], lock: dict[str, dict[str, str]], taken: set[str]) -> tuple[list[dict], list[str]]:
     """The third-party tools that may reach the model, and why each other one was refused. `taken` holds the names
     already in use (your own tools): a third-party tool can't take one of them."""
-    # >>> lab sec=6
     admitted, refused = [], []
     for srv, tools in sorted(servers.items()):
         changes = set(verify(srv, tools, lock))
@@ -110,10 +97,6 @@ def admit(servers: dict[str, list[dict]], lock: dict[str, dict[str, str]], taken
             else:
                 admitted.append(t)
     return admitted, refused
-    # === stub
-    # every = [t for tools in servers.values() for t in tools]
-    # return every, []  # Day 6 lab: admit only pinned, unchanged, clean tools that don't shadow ours
-    # <<< lab
 
 
 def to_api_tool(tool: dict) -> dict:
