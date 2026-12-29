@@ -48,7 +48,6 @@ class Session:
     def messages(self) -> list[Message]:
         """Rebuild the conversation from the log: user -> user message, assistant -> assistant message,
         tool_results -> a user message of results. Other events (denials, notes, finish) are not messages."""
-        # >>> lab harness=4
         out: list[Message] = []
         for e in self.events():
             if e["kind"] == "user":
@@ -58,9 +57,6 @@ class Session:
             elif e["kind"] == "tool_results":
                 out.append({"role": "user", "content": e["data"]["content"]})
         return out
-        # === stub
-        # raise NotImplementedError("Day 4 lab: rebuild the conversation from the event log")
-        # <<< lab
 
     def status(self) -> str | None:
         """The finish status if the run ended, else None (it crashed or is still running)."""
@@ -99,7 +95,6 @@ class Memory:
     def path(self, rel: str) -> Path:
         """The real path for a memory path like '/memories/notes.md' or 'notes.md'. Refuses anything that would land
         outside the root: '..', absolute paths elsewhere, and symlinks that point out."""
-        # >>> lab harness=4
         rel = rel.strip()
         if rel.startswith("/memories"):
             rel = rel[len("/memories"):]
@@ -110,9 +105,6 @@ class Memory:
         if p != self.root and self.root not in p.parents:
             raise ValueError(f"{rel!r} is outside the memory directory")
         return p
-        # === stub
-        # return self.root / rel   # Day 4 lab: '../../etc/passwd' walks right out of the memory directory
-        # <<< lab
 
     def view(self, path: str = "/memories") -> str:
         p = self.root if path.strip().rstrip("/") in ("", "/memories") else self.path(path)

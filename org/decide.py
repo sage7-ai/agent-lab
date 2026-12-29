@@ -51,49 +51,21 @@ def total_tokens(usage: dict) -> int:
 def tokens_by_agent(runs: dict[str, list]) -> dict[str, int]:
     """Total tokens per agent. `runs` maps an agent's name to its harness Results (each has `.usage`), because one
     agent may run several times (a worker per subtask)."""
-    # >>> lab org=1
-    return {name: sum(total_tokens(r.usage) for r in results) for name, results in runs.items()}
-    # === stub
-    # raise NotImplementedError("Day 1 lab: add up every Result's usage per agent, cache reads and writes included")
-    # <<< lab
+    # TODO(Day 1 lab)
+    raise NotImplementedError("Day 1 lab: add up every Result's usage per agent, cache reads and writes included")
 
 
 def token_multiple(single: int, team: dict[str, int]) -> float:
     """How many times the single agent's tokens the whole team used, to one decimal place."""
-    # >>> lab org=1
-    if single <= 0:
-        raise ValueError("the single-agent run used no tokens")
-    return round(sum(team.values()) / single, 1)
-    # === stub
-    # raise NotImplementedError("Day 1 lab: the team's total over the single agent's, to one decimal place")
-    # <<< lab
+    # TODO(Day 1 lab)
+    raise NotImplementedError("Day 1 lab: the team's total over the single agent's, to one decimal place")
 
 
 def choose(p: TaskProfile) -> Choice:
     """single, workflow or team, with the reasons. In order: coupled or unsplittable work stays with one agent;
     predictable steps become a workflow; a team must be worth TEAM_TOKEN_MULTIPLE chats; otherwise a team."""
-    # >>> lab org=1
-    reasons: list[str] = []
-    overflow = p.context_tokens > p.context_limit
-    if p.coupled:
-        reasons.append("the pieces share decisions, so parallel workers would make conflicting ones: keep one thread")
-        if overflow:
-            reasons.append("the context overflows: compress the history instead of splitting the work")
-        return Choice("single", reasons)
-    if p.subtasks < MIN_PARALLEL_SUBTASKS:
-        return Choice("single", [f"fewer than {MIN_PARALLEL_SUBTASKS} pieces of work to run in parallel"])
-    if p.predictable:
-        return Choice("workflow", ["the steps are known in advance: write them as code paths, not agent decisions"])
-    if p.value_usd < TEAM_TOKEN_MULTIPLE * p.chat_cost_usd:
-        return Choice("single", [f"a team costs about {TEAM_TOKEN_MULTIPLE}x a chat, more than the answer is worth"])
-    reasons.append(f"{p.subtasks} independent pieces that can run in parallel")
-    reasons.append(f"worth more than {TEAM_TOKEN_MULTIPLE}x a chat's tokens")
-    if overflow:
-        reasons.append("more than one context window of material: each worker reads its own share")
-    return Choice("team", reasons)
-    # === stub
-    # return Choice("team", ["every task gets a team"])   # Day 1 lab: decide with the rules in the docstring
-    # <<< lab
+    # TODO(Day 1 lab)
+    return Choice("team", ["every task gets a team"])   # Day 1 lab: decide with the rules in the docstring
 
 
 # ---- the demo: one question, one agent versus a lead and three workers -------------------------------------------

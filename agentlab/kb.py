@@ -66,7 +66,6 @@ class BM25:
         self.tf = [Counter(d) for d in self.docs]
 
     def search(self, query: str, k: int = 3) -> list[Chunk]:
-        # >>> lab day=3
         q = tokenize(query)
         scores = []
         for i, tf in enumerate(self.tf):
@@ -79,17 +78,10 @@ class BM25:
             scores.append((s, i))
         ranked = sorted((x for x in scores if x[0] > 0), key=lambda x: -x[0])
         return [self.chunks[i] for _, i in ranked[:k]]
-        # === stub
-        # return naive_search(self.chunks, query, k)  # Day 3 lab: replace with BM25 scoring
-        # <<< lab
 
 
 def recall_at_k(results: list[list[str]], expected: list[str]) -> float:
     """Share of questions whose expected chunk ID appears in the retrieved IDs."""
-    # >>> lab day=3
     if not expected:
         return 0.0
     return sum(1 for got, want in zip(results, expected) if want in got) / len(expected)
-    # === stub
-    # raise NotImplementedError("Day 3 lab: recall@k")
-    # <<< lab
