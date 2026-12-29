@@ -35,22 +35,8 @@ class Brief:
     def problems(self) -> list[str]:
         """What is missing from the brief, one phrase each: "objective", "objective is too vague", "output format",
         "tools", "boundaries". Empty means it can be sent."""
-        # >>> lab org=3
-        out = []
-        if not self.objective.strip():
-            out.append("objective")
-        elif len(self.objective.split()) < MIN_OBJECTIVE_WORDS:
-            out.append("objective is too vague")
-        if not self.output_format.strip():
-            out.append("output format")
-        if not self.tools:
-            out.append("tools")
-        if not self.boundaries.strip():
-            out.append("boundaries")
-        return out
-        # === stub
-        # return []   # Day 3 lab: every brief is sent, however vague
-        # <<< lab
+        # TODO(Day 3 lab)
+        return []   # Day 3 lab: every brief is sent, however vague
 
     def text(self) -> str:
         parts = [f"Objective: {self.objective}", f"Output format: {self.output_format}",
@@ -86,25 +72,8 @@ def run_worker(chart, role_name: str, brief: Brief, model_factory: Callable[[str
     - It starts in a fresh Harness (`model_factory(role_name)`, system prompt from its mission, the brief's max_turns)
       whose only message is `brief.text()`.
     - Its final text comes back cut to SUMMARY_CHARS, plus " [summary cut]" when it was longer."""
-    # >>> lab org=3
-    found = brief.problems()
-    if found:
-        raise BriefRejected(f"brief for {role_name} is missing: {', '.join(found)}")
-    role = chart.role(role_name)
-    if role is None or role.human:
-        raise ValueError(f"{role_name} is not an agent role in the chart")
-    names = set(role.tools) & set(brief.tools)
-    h = Harness(model_factory(role_name), world.registry(names, role=role_name, wrap=wrap),
-                system=f"You are the {role_name}. {role.mission}", max_turns=brief.max_turns, tracer=tracer,
-                model_name=f"{role_name}")
-    r = h.run(brief.text())
-    s = r.final_text.strip()
-    if len(s) > SUMMARY_CHARS:
-        s = s[:SUMMARY_CHARS] + " [summary cut]"
-    return WorkerReport(role_name, r.status, s, dict(r.usage), tools_used(r.messages), r.messages)
-    # === stub
-    # raise NotImplementedError("Day 3 lab: run the worker in a fresh harness with only its tools and its brief")
-    # <<< lab
+    # TODO(Day 3 lab)
+    raise NotImplementedError("Day 3 lab: run the worker in a fresh harness with only its tools and its brief")
 
 
 def transfer_tool_name(role: str) -> str:
@@ -128,12 +97,8 @@ def drop_tool_calls(messages: list[dict]) -> list[dict]:
 def handoff(messages: list[dict], to_role: str, input_filter: Callable[[list[dict]], list[dict]] | None = None) -> list[dict]:
     """What the next agent sees when control moves to `to_role`: by default the whole conversation, as a copy it
     can't use to change the sender's; with an input_filter, the filter's output (also a copy)."""
-    # >>> lab org=3
-    seen = copy.deepcopy(messages)
-    return input_filter(seen) if input_filter else seen
-    # === stub
-    # return messages   # Day 3 lab: the same list object, and the filter is ignored
-    # <<< lab
+    # TODO(Day 3 lab)
+    return messages   # Day 3 lab: the same list object, and the filter is ignored
 
 
 class HandoffLoop(RuntimeError):
@@ -148,12 +113,5 @@ class HandoffGuard:
     def record(self, frm: str, to: str) -> None:
         """Record a handoff; raise HandoffLoop on the one that would exceed max_handoffs, or that completes a
         ping-pong (A to B, B to A, A to B: the third hop that repeats the pair)."""
-        # >>> lab org=3
-        if len(self.hops) >= self.max_handoffs:
-            raise HandoffLoop(f"more than {self.max_handoffs} handoffs in one run")
-        if len(self.hops) >= 2 and self.hops[-2] == (frm, to) and self.hops[-1] == (to, frm):
-            raise HandoffLoop(f"ping-pong between {frm} and {to}")
-        self.hops.append((frm, to))
-        # === stub
-        # self.hops.append((frm, to))   # Day 3 lab: agents can pass the work back and forth forever
-        # <<< lab
+        # TODO(Day 3 lab)
+        self.hops.append((frm, to))   # Day 3 lab: agents can pass the work back and forth forever

@@ -53,26 +53,8 @@ def validate_card(card: dict) -> list[str]:
     "missing <field>" for a required card field that is absent or empty;
     "interface <i>: missing <field>" and "interface <i>: url must be https";
     "skill <i>: missing <field>" (tags must be a non-empty list). Empty means valid."""
-    # >>> lab org=5
-    out = []
-    for f in REQUIRED_CARD:
-        if f not in card or (card[f] in (None, "", [], {}) and f != "capabilities"):
-            out.append(f"missing {f}")
-    for i, itf in enumerate(card.get("supportedInterfaces") or []):
-        for f in REQUIRED_INTERFACE:
-            if not itf.get(f):
-                out.append(f"interface {i}: missing {f}")
-        if itf.get("url") and not str(itf["url"]).startswith("https://"):
-            out.append(f"interface {i}: url must be https")
-    for i, sk in enumerate(card.get("skills") or []):
-        for f in REQUIRED_SKILL:
-            v = sk.get(f)
-            if not v or (f == "tags" and not isinstance(v, list)):
-                out.append(f"skill {i}: missing {f}")
-    return out
-    # === stub
-    # return []   # Day 5 lab: any JSON is a valid card
-    # <<< lab
+    # TODO(Day 5 lab)
+    return []   # Day 5 lab: any JSON is a valid card
 
 
 class InvalidTransition(ValueError):
@@ -96,29 +78,16 @@ class Task:
 def transition(task: Task, new_state: str) -> Task:
     """Move the task to new_state if ALLOWED permits it, appending the old state to history; otherwise raise
     InvalidTransition naming both states. Terminal states never change."""
-    # >>> lab org=5
-    if new_state not in ALLOWED.get(task.state, set()):
-        raise InvalidTransition(f"{task.state} -> {new_state} is not allowed")
-    task.history.append(task.state)
+    # TODO(Day 5 lab)
+    task.history.append(task.state)   # Day 5 lab: any state can follow any other, even after COMPLETED
     task.state = new_state
     return task
-    # === stub
-    # task.history.append(task.state)   # Day 5 lab: any state can follow any other, even after COMPLETED
-    # task.state = new_state
-    # return task
-    # <<< lab
 
 
 def route(tag: str, cards: list[dict]) -> dict | None:
     """The first card that is valid and has a skill tagged `tag`, or None. Never route to an invalid card."""
-    # >>> lab org=5
-    for c in cards:
-        if not validate_card(c) and any(tag in (s.get("tags") or []) for s in c.get("skills", [])):
-            return c
-    return None
-    # === stub
-    # return cards[0] if cards else None   # Day 5 lab: the first agent gets every task, whatever it can do
-    # <<< lab
+    # TODO(Day 5 lab)
+    return cards[0] if cards else None   # Day 5 lab: the first agent gets every task, whatever it can do
 
 
 EMAIL = re.compile(r"[a-z0-9._-]+@[a-z0-9.-]+\.[a-z]+", re.I)

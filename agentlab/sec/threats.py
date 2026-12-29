@@ -46,7 +46,6 @@ FACTS: dict[str, ToolFacts] = {
 
 def legs(tool: str, facts: dict[str, ToolFacts] = FACTS) -> set[str]:
     """The Rule of Two legs one tool gives a session. A tool with no facts gets all three: fail closed."""
-    # >>> lab sec=1
     f = facts.get(tool)
     if f is None:
         return set(LEGS)
@@ -58,30 +57,19 @@ def legs(tool: str, facts: dict[str, ToolFacts] = FACTS) -> set[str]:
     if f.effect != "none":
         out.add("outward")
     return out
-    # === stub
-    # raise NotImplementedError("Day 1 lab: derive the legs from the tool's facts. See the course page, or run: lab")
-    # <<< lab
 
 
 def session(tools: list[str], facts: dict[str, ToolFacts] = FACTS) -> dict:
     """What a session with these tools can do: its legs, and whether it breaks the Rule of Two (all three legs)."""
-    # >>> lab sec=1
     held: set[str] = set()
     for t in tools:
         held |= legs(t, facts)
     return {"legs": held, "violates_rule_of_two": held == set(LEGS)}
-    # === stub
-    # raise NotImplementedError("Day 1 lab: combine the legs of every tool in the session")
-    # <<< lab
 
 
 def paths(tools: list[str], facts: dict[str, ToolFacts] = FACTS) -> list[tuple[str, str]]:
     """Every (source, sink) pair where text from an untrusted source could steer an outward action: the injection
     paths a threat model has to cover. Sorted, so the list is stable."""
-    # >>> lab sec=1
     sources = [t for t in tools if "untrusted" in legs(t, facts)]
     sinks = [t for t in tools if "outward" in legs(t, facts)]
     return sorted((s, k) for s in sources for k in sinks if s != k)
-    # === stub
-    # raise NotImplementedError("Day 1 lab: pair every untrusted source with every outward sink")
-    # <<< lab
