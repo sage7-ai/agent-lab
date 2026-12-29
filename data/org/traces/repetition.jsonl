@@ -1,0 +1,12 @@
+{"type": "meta", "labels": ["FM-1.3"], "about": "The researcher runs the same search three times without changing anything."}
+{"type": "plan", "agent": "lead", "subtasks": ["researcher", "writer", "reviewer"]}
+{"type": "tool", "agent": "researcher", "tool": "search_kb", "args": {"query": "E-SYNC-409"}}
+{"type": "tool", "agent": "researcher", "tool": "search_kb", "args": {"query": "E-SYNC-409"}}
+{"type": "tool", "agent": "researcher", "tool": "search_kb", "args": {"query": "E-SYNC-409"}}
+{"type": "report", "agent": "researcher", "text": "Findings: nothing new."}
+{"type": "tool", "agent": "writer", "tool": "draft_reply", "args": {"body": "Hi..."}}
+{"type": "report", "agent": "writer", "text": "Drafted."}
+{"type": "review", "agent": "reviewer", "verdict": "approve"}
+{"type": "report", "agent": "reviewer", "text": "Approved."}
+{"type": "ship", "agent": "lead"}
+{"type": "stop", "reason": "done"}

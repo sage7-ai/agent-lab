@@ -1,0 +1,15 @@
+{
+  "name": "Quillbox help-centre researcher",
+  "description": "Answers questions from Quillbox's help centre. Read-only. Synthetic, for the virtual-org labs.",
+  "supportedInterfaces": [
+    {"url": "https://agents.quillbox.example/a2a/research", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}
+  ],
+  "version": "0.9.1",
+  "capabilities": {"streaming": false},
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain"],
+  "skills": [
+    {"id": "kb-answer", "name": "Answer from the help centre", "description": "Finds the help-centre section that answers a question.",
+     "tags": ["research", "kb"]}
+  ]
+}

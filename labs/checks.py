@@ -231,6 +231,21 @@ def check_sec(repo: Path, start: str | None) -> Result:
     return out
 
 
+def check_org(repo: Path, start: str | None) -> Result:
+    """Build a virtual org: the virtual-org tests pass (later days are skipped by LAB_ORG), and the tests are untouched.
+    Only the org tests run: the harness underneath is finished and has its own track."""
+    files = [str(p.relative_to(repo)) for p in sorted((repo / "tests").glob("test_org*.py"))]
+    if not files:
+        return [(False, "The virtual-org tests pass (no tests/test_org*.py found)")]
+    ok, tail = pytest(repo, *files)
+    out: Result = [(ok, f"The virtual-org tests pass ({tail})" if ok
+                    else f"The virtual-org tests pass (now: {tail}; run pytest -q tests/test_org* to see which test)")]
+    if start and subprocess.run(["git", "-C", str(repo), "diff", "--quiet", "--diff-filter=a", start, "--", "tests", "LAB_ORG"]).returncode:
+        out.append((False, "The tests and LAB_ORG are unchanged since the starting point (put them back with git "
+                    f"checkout {start[:7]} -- tests LAB_ORG, so the check means something)"))
+    return out
+
+
 RISK_ID = r"\b(?:LLM(?:0[1-9]|10)|ASI(?:0[1-9]|10))\b"
 
 

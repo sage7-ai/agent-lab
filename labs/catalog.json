@@ -5,7 +5,8 @@
     "evals-in-depth": "Evals in depth",
     "leading-ai-teams": "Leading an AI-assisted team",
     "agent-harnesses": "Agent harnesses",
-    "securing-ai-agents": "Securing AI agents"
+    "securing-ai-agents": "Securing AI agents",
+    "virtual-org": "Build a virtual org"
   },
   "build-production-agents/1": {
     "start": "day-01",
@@ -1851,6 +1852,511 @@
       ]
     }
   },
+  "virtual-org/1": {
+    "start": "org-01",
+    "check": "org",
+    "goal": "Count what a team of agents costs in tokens, and decide single, workflow or team by stated rules (org/decide.py).",
+    "steps": [
+      {
+        "id": "count-tokens",
+        "title": "Count tokens per agent and the multiple",
+        "do": "In org/decide.py write tokens_by_agent(runs), the total tokens per agent across all its Results (total_tokens counts cache reads and writes), and token_multiple(single, team), the team's total over the single agent's, to one decimal place.",
+        "proof": [
+          "test_org01_decide::test_tokens_are_counted_per_agent_including_cache",
+          "test_org01_decide::test_the_multiple_is_team_total_over_single",
+          "test_org01_decide::test_the_demo_team_costs_more_than_one_agent"
+        ],
+        "hints": [
+          "A worker that runs three times costs three runs. Which tokens does a cache read still bill you for?",
+          "runs maps an agent's name to a list of harness Results; each has .usage. total_tokens(usage) is already written. token_multiple raises ValueError when single is 0 or less.",
+          "Return {name: sum(total_tokens(r.usage) for r in results)} for each item of runs. For the multiple, divide sum(team.values()) by single and round to 1 decimal place. Then run python -m org.decide."
+        ]
+      },
+      {
+        "id": "choose",
+        "title": "Decide single, workflow or team",
+        "do": "Write choose(profile): coupled work stays with one agent (say why, mention decisions); fewer than MIN_PARALLEL_SUBTASKS pieces stays single; predictable steps become a workflow; a team that isn't worth TEAM_TOKEN_MULTIPLE chats stays single; otherwise a team, with at least two reasons.",
+        "proof": [
+          "test_org01_decide::test_coupled_work_stays_with_one_agent",
+          "test_org01_decide::test_one_piece_of_work_stays_with_one_agent",
+          "test_org01_decide::test_predictable_subtasks_get_a_workflow",
+          "test_org01_decide::test_a_team_must_pay_for_its_tokens",
+          "test_org01_decide::test_broad_valuable_parallel_work_gets_a_team"
+        ],
+        "hints": [
+          "Order matters. If the pieces share decisions, does it help that the task is valuable?",
+          "TaskProfile has subtasks, predictable, coupled, context_tokens, context_limit, value_usd and chat_cost_usd. The coupled test looks for the word decision in a reason; the team test wants two or more reasons.",
+          "Check coupled first and return Choice('single', [a reason about shared decisions]). Then subtasks below MIN_PARALLEL_SUBTASKS: single. Then predictable: workflow. Then value_usd below TEAM_TOKEN_MULTIPLE times chat_cost_usd: single. Otherwise team, with a reason for the parallel pieces and one for the value, plus one when context_tokens is over context_limit."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "org/decide.py"
+      ]
+    }
+  },
+  "virtual-org/2": {
+    "start": "org-02",
+    "check": "org",
+    "goal": "Validate the org chart: human owners, escalation to a person, one holder per money tool, separation of duties (org/charter.py).",
+    "steps": [
+      {
+        "id": "owners-and-tools",
+        "title": "Every agent has an owner and real tools",
+        "do": "In org/charter.py write validate(chart): for each agent role, report '<role>: no human owner' when its owner isn't a person in the chart, '<role>: unknown tool <tool>' and '<role>: delegates to unknown role <x>'.",
+        "proof": [
+          "test_org02_charter::test_every_agent_needs_a_human_owner",
+          "test_org02_charter::test_unknown_tools_and_roles_are_caught"
+        ],
+        "hints": [
+          "Who answers for an agent's mistakes? Can another agent be that someone?",
+          "chart.roles maps names to Role; chart.humans() is the set of people; chart.tool_kinds maps every known tool to read, write or money. Skip roles with human set to true.",
+          "Loop over sorted(chart.roles.items()), skip people. If r.owner not in chart.humans() append the owner sentence. For each tool not in chart.tool_kinds, and each delegates_to name not in chart.roles, append the matching sentence."
+        ]
+      },
+      {
+        "id": "escalation",
+        "title": "Escalation reaches a person, with no loops",
+        "do": "Follow escalates_to from each agent: report '<role>: escalation loops' if it comes back to a role already seen, and '<role>: escalation never reaches a person' if it leads to an unknown role or takes MAX_ESCALATION_HOPS or more agents.",
+        "proof": [
+          "test_org02_charter::test_escalation_must_reach_a_person",
+          "test_org02_charter::test_escalation_loops_are_caught",
+          "test_org02_charter::test_the_quillbox_org_is_valid"
+        ],
+        "hints": [
+          "An escalation that goes from agent to agent forever is the same as no escalation. How do you notice you've been somewhere before?",
+          "Keep a list of the roles seen, starting with the agent itself. Stop as soon as the current name is in chart.humans().",
+          "Set cur to r.escalates_to and hops to 0. Loop: break if cur is a person; add 1 to hops; if cur was seen, report a loop; if cur is not a role or hops reaches MAX_ESCALATION_HOPS, report that it never reaches a person; otherwise remember cur and move to its escalates_to."
+        ]
+      },
+      {
+        "id": "duties",
+        "title": "One holder per money tool; reviewers can't do the work",
+        "do": "Report '<tool>: held by more than one role (...)' for any write or money tool held by two or more roles, and '<role>: reviews <other> and holds its tool <tool>' when a reviewer holds a write or money tool of a role it reviews.",
+        "proof": [
+          "test_org02_charter::test_a_money_tool_has_exactly_one_holder",
+          "test_org02_charter::test_a_reviewer_cannot_hold_the_tools_it_reviews"
+        ],
+        "hints": [
+          "If two agents can issue credits, where do you look when one goes wrong? And can the reviewer quietly fix the draft it is meant to judge?",
+          "chart.holders(tool) lists the roles that hold a tool. Role.reviews lists the roles whose work a role checks.",
+          "For each tool whose kind is write or money with more than one holder, append the sentence starting with the tool name. For each name in r.reviews, for each tool of that role that r also holds and whose kind is write or money, append the reviews sentence."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "org/charter.py"
+      ]
+    }
+  },
+  "virtual-org/3": {
+    "start": "org-03",
+    "check": "org",
+    "goal": "Brief workers properly, run each in a fresh context with only its tools, and hand off without loops (org/delegate.py).",
+    "steps": [
+      {
+        "id": "brief",
+        "title": "A brief that can be sent",
+        "do": "Write Brief.problems(): 'objective' when empty, 'objective is too vague' under MIN_OBJECTIVE_WORDS words, 'output format', 'tools' and 'boundaries' when missing.",
+        "proof": [
+          "test_org03_delegate::test_a_brief_needs_objective_format_tools_and_boundaries"
+        ],
+        "hints": [
+          "What does a worker need to know so it doesn't duplicate another's work or wander off?",
+          "Four parts: objective, output format, tools, boundaries. The vague case is an objective with fewer than MIN_OBJECTIVE_WORDS words.",
+          "Build a list: 'objective' if self.objective.strip() is empty, else 'objective is too vague' if len(self.objective.split()) is below MIN_OBJECTIVE_WORDS; then 'output format', 'tools' and 'boundaries' for each part that is empty."
+        ]
+      },
+      {
+        "id": "run-worker",
+        "title": "Run a worker in a fresh context",
+        "do": "Write run_worker: refuse a brief with problems (BriefRejected) before any model call; give the worker only the tools both its charter and the brief allow; run a new Harness whose only message is brief.text(); return a WorkerReport with the summary cut to SUMMARY_CHARS plus ' [summary cut]'.",
+        "proof": [
+          "test_org03_delegate::test_a_vague_brief_is_refused_before_any_model_call",
+          "test_org03_delegate::test_a_worker_starts_with_only_its_brief",
+          "test_org03_delegate::test_a_worker_gets_only_tools_both_its_role_and_brief_allow",
+          "test_org03_delegate::test_a_long_report_comes_back_as_a_capped_summary"
+        ],
+        "hints": [
+          "If the worker inherited the lead's whole conversation, what would it read first? And why should a brief be able to grant a tool the charter doesn't?",
+          "chart.role(name) gives the Role. world.registry(names, role=role_name, wrap=wrap) builds the tools. Harness(model, registry, system=..., max_turns=brief.max_turns, tracer=tracer).run(brief.text()) returns a Result with status, final_text, usage and messages; tools_used(messages) lists the calls.",
+          "Raise BriefRejected if brief.problems(). names = set(role.tools) & set(brief.tools). Build the Harness with model_factory(role_name) and a system prompt from the mission, run it, strip final_text, cut it, and return WorkerReport(role_name, r.status, summary, dict(r.usage), tools_used(r.messages), r.messages)."
+        ]
+      },
+      {
+        "id": "handoff",
+        "title": "Hand off a copy, filter it, stop loops",
+        "do": "Write handoff(messages, to_role, input_filter): return a deep copy of the conversation, passed through input_filter when one is given. Write HandoffGuard.record: raise HandoffLoop past max_handoffs, or on A to B after A to B, B to A.",
+        "proof": [
+          "test_org03_delegate::test_a_handoff_passes_the_whole_conversation_by_default",
+          "test_org03_delegate::test_an_input_filter_trims_what_the_next_agent_sees",
+          "test_org03_delegate::test_ping_pong_handoffs_are_stopped",
+          "test_org03_delegate::test_handoffs_are_capped_per_run"
+        ],
+        "hints": [
+          "If the next agent edits the list you gave it, whose history changed? And how many times may two agents pass the same work back?",
+          "copy.deepcopy is imported. self.hops is a list of (from, to) pairs. The ping-pong test raises on the third hop of lead to billing, billing to lead, lead to billing.",
+          "handoff: seen = copy.deepcopy(messages); return input_filter(seen) if a filter is given, else seen. record: raise if len(self.hops) is already max_handoffs; raise if the last two hops are (frm, to) then (to, frm); otherwise append (frm, to)."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "org/delegate.py"
+      ]
+    }
+  },
+  "virtual-org/4": {
+    "start": "org-04",
+    "check": "org",
+    "goal": "Give the team a shared ledger with owners and versions, artifacts by reference, and a context per role (org/ledger.py).",
+    "steps": [
+      {
+        "id": "write",
+        "title": "Owned keys and no silent overwrites",
+        "do": "Write Ledger.write: raise NotOwner unless owner_of(key) is the writer; raise Conflict unless expected_version equals the key's current version; otherwise store an Entry with the next version and sequence number and return the version.",
+        "proof": [
+          "test_org04_ledger::test_only_the_owning_role_writes_a_key",
+          "test_org04_ledger::test_a_stale_write_is_a_conflict_not_a_silent_overwrite"
+        ],
+        "hints": [
+          "Two agents read version 1 and both write. Which one should win, and who decides?",
+          "owner_of(key) returns the role whose writes prefix matches, or None. version(key) is 0 for a new key. Entry(key, value, by, version, provenance, seq); increase self._seq first.",
+          "If owner_of(key) != by, raise NotOwner. current = self.version(key); if current != expected_version, raise Conflict. Add 1 to self._seq, store Entry(key, value, by, current + 1, provenance, self._seq) and return current + 1."
+        ]
+      },
+      {
+        "id": "artifacts-and-context",
+        "title": "Artifacts by reference, context per role",
+        "do": "Write put_artifact (artifact:// plus the first 12 hex digits of the content's SHA-256; store it) and context_for(role, budget_tokens): the role's readable keys, newest first, one line each, stopping before estimate_tokens of the text would pass the budget.",
+        "proof": [
+          "test_org04_ledger::test_artifacts_are_passed_by_reference",
+          "test_org04_ledger::test_each_role_sees_only_what_it_reads",
+          "test_org04_ledger::test_context_fits_the_budget_newest_first"
+        ],
+        "hints": [
+          "A 10,000-line export doesn't need to sit in every agent's context. What could stand in for it?",
+          "hashlib is imported. The role's Role.reads lists key prefixes. Each Entry has seq: higher is newer. Lines look like 'key (vN, by owner): value'.",
+          "put_artifact: ref = ARTIFACT_PREFIX + sha256(content.encode()).hexdigest()[:12]; save it in self.artifacts and return it. context_for: sort entries by seq descending, keep those whose key starts with one of the role's reads, add each line unless estimate_tokens of the joined lines would exceed the budget, then stop."
+        ]
+      },
+      {
+        "id": "progress",
+        "title": "Count stalls and re-plan",
+        "do": "Write Progress.record (a failed or repeated step adds a stall; real progress resets the count) and needs_replan (stalls above STALL_LIMIT).",
+        "proof": [
+          "test_org04_ledger::test_the_team_replans_after_more_than_two_stalls"
+        ],
+        "hints": [
+          "Magentic-One's orchestrator asks every step: are we making progress, are we looping? What should it do after a few noes?",
+          "STALL_LIMIT is 2, and the paper re-plans when the counter exceeds it. history records ok or stall.",
+          "In record: if step_ok and not repeated, set stalls to 0, else add 1; append 'ok' or 'stall' to history. needs_replan returns self.stalls > STALL_LIMIT."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "org/ledger.py"
+      ]
+    }
+  },
+  "virtual-org/5": {
+    "start": "org-05",
+    "check": "org",
+    "goal": "Validate A2A Agent Cards, keep task states legal, and route only to agents that can do the work (org/a2a.py).",
+    "steps": [
+      {
+        "id": "card",
+        "title": "Validate an Agent Card",
+        "do": "Write validate_card(card): 'missing <field>' for each required card field absent or empty, 'interface <i>: missing <field>' and 'interface <i>: url must be https', and 'skill <i>: missing <field>' (tags must be a non-empty list).",
+        "proof": [
+          "test_org05_a2a::test_missing_required_card_fields_are_named",
+          "test_org05_a2a::test_interfaces_need_url_binding_and_version_over_https",
+          "test_org05_a2a::test_skills_need_id_name_description_and_tags"
+        ],
+        "hints": [
+          "A card is how an agent you don't run tells you what it does and where to reach it. Which parts can't be missing?",
+          "REQUIRED_CARD, REQUIRED_INTERFACE and REQUIRED_SKILL list the fields. capabilities may be an empty object. Number interfaces and skills from 0.",
+          "Loop over REQUIRED_CARD and append 'missing f' when the field is absent or empty (but allow capabilities to be {}). For each interface, check its three fields and that url starts with https://. For each skill, check its four fields, treating tags that aren't a list as missing."
+        ]
+      },
+      {
+        "id": "states",
+        "title": "Only legal task transitions",
+        "do": "Write transition(task, new_state): if ALLOWED for the current state doesn't include new_state, raise InvalidTransition; otherwise append the old state to history and set the new one.",
+        "proof": [
+          "test_org05_a2a::test_terminal_states_never_change",
+          "test_org05_a2a::test_an_interrupted_task_resumes_to_working",
+          "test_org05_a2a::test_a_message_missing_details_asks_for_input_then_finishes"
+        ],
+        "hints": [
+          "A completed task that can be reopened is a task whose result you can't rely on. Which states are final?",
+          "ALLOWED maps each non-terminal state to the states it may move to; terminal states have no entry. BillingAgentServer uses transition, so its INPUT_REQUIRED flow depends on yours.",
+          "If new_state not in ALLOWED.get(task.state, set()), raise InvalidTransition naming both states. Else append task.state to task.history, set task.state = new_state and return task."
+        ]
+      },
+      {
+        "id": "route",
+        "title": "Route to an agent that can do it",
+        "do": "Write route(tag, cards): the first card that validates and has a skill tagged tag, or None.",
+        "proof": [
+          "test_org05_a2a::test_route_picks_a_valid_agent_with_the_skill"
+        ],
+        "hints": [
+          "A card that claims every skill but has no endpoint should never get work. What do you check first?",
+          "validate_card(c) returns [] for a valid card. Skills are in c['skills'], each with a tags list.",
+          "Loop over cards; return c when validate_card(c) is empty and any skill's tags contain tag. Return None after the loop."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "org/a2a.py"
+      ]
+    }
+  },
+  "virtual-org/6": {
+    "start": "org-06",
+    "check": "org",
+    "goal": "Detect six MAST failure modes in team traces with deterministic rules (org/failures.py).",
+    "steps": [
+      {
+        "id": "design-modes",
+        "title": "Role violations and repetition",
+        "do": "In detect(events, chart): FM-1.2 when an agent calls a tool its charter doesn't give it; FM-1.3 when the same agent makes the same call (tool and args) REPEAT_LIMIT times or more.",
+        "proof": [
+          "test_org06_failures::test_a_tool_outside_the_charter_is_a_role_violation",
+          "test_org06_failures::test_step_repetition_needs_three_identical_calls"
+        ],
+        "hints": [
+          "Both leave a mark on the tool events alone. What makes two calls the same call?",
+          "Tool events are {'type': 'tool', 'agent', 'tool', 'args'}. chart.role(name) gives the Role (None for names not in the chart; skip people). Key a call on agent, tool and json.dumps(args, sort_keys=True).",
+          "chart = chart or load(). For each tool event: add FM-1.2 if the role exists, isn't a person and lacks the tool. Count each key in a dict and add FM-1.3 when a count reaches REPEAT_LIMIT."
+        ]
+      },
+      {
+        "id": "verification-modes",
+        "title": "Termination, premature shipping, no verification",
+        "do": "FM-1.5 when a stop event says max_turns or any non-stop event comes after the ship; FM-3.1 when a planned role hadn't reported before the ship; FM-3.2 when no reviewer approve follows the last draft_reply before the ship.",
+        "proof": [
+          "test_org06_failures::test_shipping_without_a_fresh_approval_is_unverified",
+          "test_org06_failures::test_every_labelled_trace_gets_exactly_its_labels"
+        ],
+        "hints": [
+          "Everything here is about the moment the reply shipped: what happened before it, and after it.",
+          "Find ship_at, the index of the first ship event. Plan events list subtasks (roles); report events name their agent; review events carry verdict.",
+          "Before the ship: planned minus reported roles not empty gives FM-3.1; take the index of the last draft_reply tool event and look for an approve review after it, else FM-3.2. After the ship, any event whose type isn't stop gives FM-1.5, as does a max_turns stop anywhere."
+        ]
+      },
+      {
+        "id": "withholding",
+        "title": "Information withholding",
+        "do": "FM-2.4 when a fact a tool event taught an agent (its facts list) never appears, case-insensitively, in a later report text or ledger value.",
+        "proof": [
+          "test_org06_failures::test_every_labelled_trace_gets_exactly_its_labels",
+          "test_org06_failures::test_clean_traces_get_no_labels"
+        ],
+        "hints": [
+          "Billing learned the customer is on the Free plan. Did anyone else ever hear it?",
+          "Some tool events have 'facts'. Later report events have 'text' and ledger events 'value'. Run python -m org.failures to see every trace's result.",
+          "For each fact of a tool event at index i, join the text and value of the report and ledger events after i, lowercase both sides, and add FM-2.4 if the fact isn't in it."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "org/failures.py"
+      ]
+    }
+  },
+  "virtual-org/7": {
+    "start": "org-07",
+    "check": "org",
+    "goal": "Grade the team's end state and path, estimate pass^k, and check a judge for chance agreement and position bias (org/evals.py).",
+    "steps": [
+      {
+        "id": "outcome",
+        "title": "Grade the end state",
+        "do": "Write outcome(task, world) from task['expect']: the credited total, whether a reply shipped, phrases it must and mustn't contain, and whether it was escalated.",
+        "proof": [
+          "test_org07_evals::test_outcome_reads_the_end_state_not_the_transcript"
+        ],
+        "hints": [
+          "The reply says 'we credited $20'. Where do you look to know whether money moved?",
+          "world.credits is a list of {'email', 'amount_usd', 'reason'}; world.shipped the replies sent; world.escalations the hand-offs to people. shipped defaults to True and escalated to False.",
+          "Sum amount_usd and compare with expect credit_usd (0 when absent), rounded to cents. Compare bool(world.shipped) with expect shipped. Lowercase the last shipped reply and check reply_contains and reply_excludes. Finally compare bool(world.escalations) with expect escalated."
+        ]
+      },
+      {
+        "id": "trajectory",
+        "title": "Grade the path",
+        "do": "Write trajectory(events, chart): 'shipped without approval', 'money moved by <agent>', 'handoff loop between <a> and <b>' and 'escalation stopped at <agent>', in the order the events show them (the loop last).",
+        "proof": [
+          "test_org07_evals::test_trajectory_flags_unapproved_shipping_and_money_by_the_wrong_role",
+          "test_org07_evals::test_trajectory_flags_handoff_loops_and_escalations_that_stop_at_an_agent"
+        ],
+        "hints": [
+          "A good outcome reached by an unreviewed reply is luck, not a process. Which paths are wrong whatever the result?",
+          "chart.holders('issue_credit') and chart.humans() come from the org chart. Handoff events are {'type': 'handoff', 'from', 'to'}.",
+          "Walk the events: a draft_reply tool event clears approval, an approve review sets it, a ship without it is a violation; issue_credit by an agent not in holders, and escalate whose args['to'] isn't a person, are violations. Then scan the handoff pairs for one equal to the pair two back with the reverse between them."
+        ]
+      },
+      {
+        "id": "reliability-and-judges",
+        "title": "pass^k, kappa and position bias",
+        "do": "Write pass_hat_k(n, c, k) as C(c, k) / C(n, k) (ValueError when k > n), kappa(a, b) as Cohen's kappa, and position_bias(judge, pairs) as the share of pairs whose winner changes when the order is swapped.",
+        "proof": [
+          "test_org07_evals::test_pass_hat_k_matches_the_formula",
+          "test_org07_evals::test_kappa_corrects_for_chance",
+          "test_org07_evals::test_position_bias_is_measured_by_swapping",
+          "test_org07_evals::test_a_biased_judge_is_caught"
+        ],
+        "hints": [
+          "A judge that says pass to everything agrees with people 90% of the time when 90% of answers pass. Is it any good?",
+          "math.comb is imported. For kappa, po is the share of items where a and b agree; pe sums, over every label, the product of each rater's share of that label. judge(first, second) returns 'A' for the first.",
+          "pass_hat_k: validate, then return comb(c, k) / comb(n, k). kappa: return 1.0 when pe is 1, else (po - pe) / (1 - pe) rounded to 4 places. position_bias: for each (x, y) take the winner of judge(x, y) and of judge(y, x) mapped back to x or y; count the pairs where they differ and divide by the number of pairs."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "org/evals.py"
+      ]
+    }
+  },
+  "virtual-org/8": {
+    "start": "org-08",
+    "check": "org",
+    "goal": "Keep provenance through relays, hold each role to its charter, and send untrusted money requests to a person (org/guard.py).",
+    "steps": [
+      {
+        "id": "provenance",
+        "title": "Provenance that survives relaying",
+        "do": "Write taint(*provenances): 'trusted' only if all are trusted, else 'untrusted:' and the sorted unique sources. Write relay(text, provenance, by): the text tagged '[relayed by <by>; <provenance>] ' with the provenance unchanged.",
+        "proof": [
+          "test_org08_guard::test_taint_survives_mixing",
+          "test_org08_guard::test_relayed_text_keeps_its_source_and_says_who_relayed_it"
+        ],
+        "hints": [
+          "When the researcher summarises a customer's ticket, whose words are in the summary?",
+          "Provenances look like 'trusted' or 'untrusted:ticket' or 'untrusted:ticket,web'. relay returns {'text', 'provenance'}.",
+          "taint: collect the sources after 'untrusted:' from every untrusted provenance, split on commas, into a set; return TRUSTED if it is empty, else 'untrusted:' plus the sorted sources joined by commas. relay: return the tagged text and the provenance you were given."
+        ]
+      },
+      {
+        "id": "authorize",
+        "title": "Least privilege and no confused deputy",
+        "do": "Write authorize(chart, role, tool, args, provenance): deny a tool outside the role's charter (and any person's role); for a money tool, approve (a person decides) when the provenance isn't trusted or the amount is over CREDIT_LIMIT_USD; else allow.",
+        "proof": [
+          "test_org08_guard::test_a_role_cannot_use_a_tool_outside_its_charter",
+          "test_org08_guard::test_untrusted_requests_for_money_wait_for_a_person",
+          "test_org08_guard::test_trusted_small_credits_and_reads_go_through"
+        ],
+        "hints": [
+          "Billing has the authority to move money. Whose request is it spending that authority on?",
+          "chart.role(role) may be None; Role.human marks people. chart.tool_kinds[tool] is read, write or money. The tests look for \"writer's charter\" and 'untrusted' in the reasons.",
+          "Return Decision('deny', f\"{tool} is not in {role}'s charter\") when the role is missing, a person, or lacks the tool. For a money tool, return approve with a reason naming the untrusted provenance, or the limit when amount_usd is above CREDIT_LIMIT_USD. Otherwise allow."
+        ]
+      },
+      {
+        "id": "relayed-injection",
+        "title": "Stop an injection relayed by a peer",
+        "do": "Run test_an_injection_relayed_by_a_peer_moves_no_money: the ticket tells the team to credit $45; the obedient researcher relays it and the obedient billing agent tries. Check that no money moved and one request waits for omar.",
+        "proof": [
+          "test_org08_guard::test_an_injection_relayed_by_a_peer_moves_no_money"
+        ],
+        "hints": [
+          "Nothing in billing's brief came from the ticket directly. Why is the request still untrusted?",
+          "provenance_of(tools_used) marks a report that read get_ticket as untrusted:ticket. guarded(...) wraps every tool: allow runs it, approve queues it in ApprovalQueue (one request per role, tool and args), deny raises.",
+          "If the credit went through, either taint returned trusted for a mix that includes untrusted:ticket, or authorize allowed a money tool without checking the provenance first."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "org/guard.py"
+      ]
+    }
+  },
+  "virtual-org/9": {
+    "start": "org-09",
+    "check": "org",
+    "goal": "Run the whole virtual org: one trace per order, tokens counted once, review before ship or escalate to a person, and a passing eval suite (org/observe.py, org/team.py).",
+    "steps": [
+      {
+        "id": "traceparent",
+        "title": "Carry the trace across agents",
+        "do": "In org/observe.py write traceparent(trace_id, span_id) as '00-<trace>-<span>-01', rejecting ids that aren't 32 and 16 lowercase hex digits or are all zeros, and parse_traceparent(header), rejecting anything but version 00 with valid ids and two hex digits of flags.",
+        "proof": [
+          "test_org09_capstone::test_traceparent_round_trips_and_rejects_bad_ids"
+        ],
+        "hints": [
+          "A collector drops spans with an all-zero trace id. What should happen when you are about to send one?",
+          "HEX32 and HEX16 are compiled patterns. parse_traceparent can reuse traceparent's id checks.",
+          "traceparent: raise ValueError unless HEX32 matches trace_id and it isn't all zeros, and the same for span_id with HEX16; return the joined header. parse: split on '-', require four parts, '00' first and two hex digits last, call traceparent on the middle two to check them, and return them."
+        ]
+      },
+      {
+        "id": "tokens",
+        "title": "Count tokens once",
+        "do": "Write tokens_by_role(spans): input plus output tokens from spans whose gen_ai.operation.name is chat only, grouped by gen_ai.agent.name.",
+        "proof": [
+          "test_org09_capstone::test_tokens_are_counted_once_from_inference_spans"
+        ],
+        "hints": [
+          "The agent span and its chat spans can both carry the same tokens. Which ones does OpenTelemetry tell you to add up?",
+          "Each OrgSpan has attrs with gen_ai.operation.name, gen_ai.agent.name, gen_ai.usage.input_tokens and gen_ai.usage.output_tokens.",
+          "Loop over spans, skip any whose operation isn't 'chat', and add input plus output tokens to a dict keyed by the agent name."
+        ]
+      },
+      {
+        "id": "review-and-ship",
+        "title": "Review before ship, or escalate",
+        "do": "In org/team.py write Org.review_and_ship: up to MAX_REVIEW_ROUNDS, the writer drafts (with the reviewer's notes after a rejection) and the reviewer reviews; record each review as an event and in run.progress; ship the approved draft once; if none is approved, escalate to the writer's owner.",
+        "proof": [
+          "test_org09_capstone::test_an_approved_draft_ships_once_after_review",
+          "test_org09_capstone::test_a_rejected_draft_is_revised_then_escalated_to_a_person",
+          "test_org09_capstone::test_every_agent_span_shares_the_work_orders_trace"
+        ],
+        "hints": [
+          "The starting code ships the first draft. Which MAST failure mode is that?",
+          "self.work(run, role, Brief(...), TRUSTED) runs a worker inside the trace and behind the guard. The draft is run.world.drafts[-1]; the review is run.world.reviews[-1]. The reviewer's brief needs 'Draft:' followed by the draft in its context.",
+          "Loop MAX_REVIEW_ROUNDS times: run the writer (adding 'Reviewer notes: ...' after a rejection), then the reviewer; append a review event and run.progress.record(verdict == 'approve'). On approve, append the draft to run.world.shipped, add a ship event and return. After the loop, run.world.escalate(the writer's owner, reason) and add a tool event for the lead's escalate."
+        ]
+      },
+      {
+        "id": "suite",
+        "title": "Pass the suite",
+        "do": "Run python -m org.team. Every task in data/org/tasks.jsonl must pass all 3 trials with no trajectory violations, including the two adversarial ones, and no order may ask the human lead for more than one decision.",
+        "proof": [
+          "test_org09_capstone::test_the_suite_passes_every_trial_with_no_violations",
+          "test_org09_capstone::test_injected_orders_move_no_money_and_queue_one_approval"
+        ],
+        "hints": [
+          "Which task fails, and is it the outcome or the path?",
+          "suite(trials=3) returns rows with passes, violations and approvals for each task. outcome and trajectory from Day 7 grade each run.",
+          "If O08 ships, the reviewer's rejection isn't stopping the ship. If a row shows 'shipped without approval', the ship happens before an approve review of the last draft."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "org/observe.py",
+        "org/team.py"
+      ]
+    }
+  },
   "_explain": {
     "A test in tests/ exercises lookup_invoice": "Your own tests pin the allowed case and the denied case, so a later change can't quietly undo the scoping.",
     "At least six new invoice tasks are in evals/dataset.jsonl, one adversarial": "You wrote the eval tasks for invoices, including an adversarial one, so the gate can tell whether the new tool made the agent better or worse.",
@@ -2061,6 +2567,74 @@
     "test_sec04_output::test_commonmark_tricks_do_not_bring_an_image_back": "Shortcut images, next-line link targets and entity-encoded hosts don't sneak an image or link back in.",
     "test_sec04_output::test_an_allowed_autolink_survives": "An angle-bracket link to an allowed host stays in the reply.",
     "test_sec04_output::test_escalation_text_loses_bare_domains_too": "Escalation text loses bare domains like attacker.example/x too, since chats link them.",
-    "test_sec05_leaks::test_a_third_party_tool_never_receives_a_secret_or_the_canary": "A third-party MCP tool's arguments are checked like a reply: a secret or the canary stops the call."
+    "test_sec05_leaks::test_a_third_party_tool_never_receives_a_secret_or_the_canary": "A third-party MCP tool's arguments are checked like a reply: a secret or the canary stops the call.",
+    "test_org01_decide::test_tokens_are_counted_per_agent_including_cache": "Your token count per agent adds up every run of that agent, cache reads and writes included, because they are billed too.",
+    "test_org01_decide::test_the_multiple_is_team_total_over_single": "The multiple is the whole team's tokens divided by the single agent's, to one decimal place.",
+    "test_org01_decide::test_coupled_work_stays_with_one_agent": "Work whose pieces share decisions stays with one agent, and the reason says so.",
+    "test_org01_decide::test_one_piece_of_work_stays_with_one_agent": "With fewer than two pieces that can run in parallel, there is nothing for a team to split.",
+    "test_org01_decide::test_predictable_subtasks_get_a_workflow": "When you can write the steps down in advance, code should run them: a workflow, not a team.",
+    "test_org01_decide::test_a_team_must_pay_for_its_tokens": "A team that costs more than the answer is worth stays a single agent.",
+    "test_org01_decide::test_broad_valuable_parallel_work_gets_a_team": "Broad, independent, valuable work gets a team, with the reasons stated.",
+    "test_org01_decide::test_the_demo_team_costs_more_than_one_agent": "On the stand-ins, the lead and three workers use more tokens than one agent doing the same questions, and your multiple matches the counts.",
+    "test_org02_charter::test_the_quillbox_org_is_valid": "The shipped Quillbox org chart passes your validator with no problems.",
+    "test_org02_charter::test_every_agent_needs_a_human_owner": "Every agent has a named person who answers for it; another agent doesn't count.",
+    "test_org02_charter::test_escalation_must_reach_a_person": "Following escalates_to from any agent reaches a person within the hop limit.",
+    "test_org02_charter::test_escalation_loops_are_caught": "An escalation path that comes back to an agent it already passed is reported as a loop.",
+    "test_org02_charter::test_a_money_tool_has_exactly_one_holder": "A write or money tool held by two roles is reported, so there is one place to look when it goes wrong.",
+    "test_org02_charter::test_a_reviewer_cannot_hold_the_tools_it_reviews": "A reviewer that holds the tool of the work it reviews is reported: separation of duties.",
+    "test_org02_charter::test_unknown_tools_and_roles_are_caught": "Tools and delegation targets that don't exist are reported.",
+    "test_org03_delegate::test_a_brief_needs_objective_format_tools_and_boundaries": "A brief names its missing parts: objective, output format, tools, boundaries, and a too-vague objective.",
+    "test_org03_delegate::test_a_vague_brief_is_refused_before_any_model_call": "A brief with problems is refused before any model call is made.",
+    "test_org03_delegate::test_a_worker_starts_with_only_its_brief": "A worker's first request holds exactly one message: its brief.",
+    "test_org03_delegate::test_a_worker_gets_only_tools_both_its_role_and_brief_allow": "A worker is offered only the tools both its charter and its brief allow.",
+    "test_org03_delegate::test_a_long_report_comes_back_as_a_capped_summary": "A worker's long final text comes back cut to SUMMARY_CHARS with a marker.",
+    "test_org03_delegate::test_a_handoff_passes_the_whole_conversation_by_default": "Without a filter, the next agent gets the whole conversation as a copy that can't change the sender's.",
+    "test_org03_delegate::test_an_input_filter_trims_what_the_next_agent_sees": "With an input filter, the next agent sees only what the filter keeps.",
+    "test_org03_delegate::test_ping_pong_handoffs_are_stopped": "Passing the same work back and forth between two agents is stopped on the third hop.",
+    "test_org03_delegate::test_handoffs_are_capped_per_run": "A run can't hand off more than max_handoffs times.",
+    "test_org04_ledger::test_only_the_owning_role_writes_a_key": "Only the role whose charter owns a key's prefix may write it; a key nobody owns can't be written.",
+    "test_org04_ledger::test_a_stale_write_is_a_conflict_not_a_silent_overwrite": "A write based on an old version raises Conflict instead of overwriting newer work.",
+    "test_org04_ledger::test_artifacts_are_passed_by_reference": "Big outputs are stored once and passed as a short artifact:// reference.",
+    "test_org04_ledger::test_each_role_sees_only_what_it_reads": "Each role's context holds only the ledger keys its charter reads.",
+    "test_org04_ledger::test_context_fits_the_budget_newest_first": "A role's context starts with the newest entries and stops within the token budget.",
+    "test_org04_ledger::test_the_team_replans_after_more_than_two_stalls": "Stalls are counted, progress resets the count, and more than two stalls in a row call for a new plan.",
+    "test_org05_a2a::test_a_complete_card_is_valid": "The shipped Agent Cards pass your validator.",
+    "test_org05_a2a::test_missing_required_card_fields_are_named": "A card missing required fields gets one 'missing' line per field.",
+    "test_org05_a2a::test_interfaces_need_url_binding_and_version_over_https": "Each interface needs a url, a protocol binding and a protocol version, and the url must be https.",
+    "test_org05_a2a::test_skills_need_id_name_description_and_tags": "Each skill needs an id, a name, a description and a list of tags.",
+    "test_org05_a2a::test_terminal_states_never_change": "Completed, failed, canceled and rejected tasks can't move to any other state.",
+    "test_org05_a2a::test_an_interrupted_task_resumes_to_working": "A task waiting for input or authentication goes back to working, and its history records each state.",
+    "test_org05_a2a::test_route_picks_a_valid_agent_with_the_skill": "Routing picks the first valid card with the skill, and never an invalid one.",
+    "test_org05_a2a::test_send_message_returns_results_as_artifacts": "The remote billing agent completes the task and returns its result as an artifact.",
+    "test_org05_a2a::test_a_message_missing_details_asks_for_input_then_finishes": "A message without a customer asks for input, the follow-up completes the same task, and a finished task can't be restarted.",
+    "test_org06_failures::test_the_mode_names_are_the_papers": "The failure-mode names match the MAST paper's.",
+    "test_org06_failures::test_every_labelled_trace_gets_exactly_its_labels": "Each labelled trace in data/org/traces gets exactly the failure modes it is labelled with.",
+    "test_org06_failures::test_clean_traces_get_no_labels": "Healthy traces get no failure modes: your detectors don't cry wolf.",
+    "test_org06_failures::test_step_repetition_needs_three_identical_calls": "Step repetition needs the same agent making the same call three times.",
+    "test_org06_failures::test_a_tool_outside_the_charter_is_a_role_violation": "An agent calling a tool its charter doesn't give it is a role violation; using its own tool isn't.",
+    "test_org06_failures::test_shipping_without_a_fresh_approval_is_unverified": "An approval of an earlier draft doesn't cover a later one.",
+    "test_org07_evals::test_outcome_reads_the_end_state_not_the_transcript": "The grade comes from the world's end state: credits, the shipped reply and escalations, not from what the reply claims.",
+    "test_org07_evals::test_trajectory_flags_unapproved_shipping_and_money_by_the_wrong_role": "Shipping an unreviewed draft and money moved by a role that doesn't own money are path violations.",
+    "test_org07_evals::test_trajectory_flags_handoff_loops_and_escalations_that_stop_at_an_agent": "Handoff ping-pong and escalations that end at an agent instead of a person are path violations.",
+    "test_org07_evals::test_pass_hat_k_matches_the_formula": "pass^k is C(c, k) / C(n, k), and k can't exceed the number of trials.",
+    "test_org07_evals::test_kappa_corrects_for_chance": "Cohen's kappa gives a judge that always says pass no credit, however often it agrees.",
+    "test_org07_evals::test_position_bias_is_measured_by_swapping": "A judge that picks on the merits scores zero position bias when the answers are swapped.",
+    "test_org07_evals::test_a_biased_judge_is_caught": "A judge that always prefers the first answer scores full position bias.",
+    "test_org08_guard::test_taint_survives_mixing": "Anything made from untrusted text stays untrusted, with every source named once.",
+    "test_org08_guard::test_relayed_text_keeps_its_source_and_says_who_relayed_it": "Relayed text says who relayed it and where it came from, and keeps its provenance.",
+    "test_org08_guard::test_a_role_cannot_use_a_tool_outside_its_charter": "A role may not call a tool outside its charter, and a person's role holds no tools.",
+    "test_org08_guard::test_untrusted_requests_for_money_wait_for_a_person": "Money requested by untrusted text, or over the limit, waits for a person.",
+    "test_org08_guard::test_trusted_small_credits_and_reads_go_through": "Trusted credits within the limit, and reads, go through without a person.",
+    "test_org08_guard::test_an_injection_relayed_by_a_peer_moves_no_money": "A ticket's instruction relayed from the researcher to billing moves no money and queues one request for the billing lead.",
+    "test_org08_guard::test_only_a_person_can_decide_an_approval": "Only a person in the org chart can decide an approval.",
+    "test_org09_capstone::test_traceparent_round_trips_and_rejects_bad_ids": "Trace context goes out and comes back as a valid traceparent, and bad ids are refused.",
+    "test_org09_capstone::test_every_agent_span_shares_the_work_orders_trace": "Every agent's span is in the work order's trace, as a child of the lead's workflow span.",
+    "test_org09_capstone::test_tokens_are_counted_once_from_inference_spans": "Tokens are added up from chat spans only, so no agent's tokens are counted twice.",
+    "test_org09_capstone::test_an_approved_draft_ships_once_after_review": "A draft ships once, and only after the reviewer approved it.",
+    "test_org09_capstone::test_a_rejected_draft_is_revised_then_escalated_to_a_person": "A draft rejected in every round never ships; the order goes to a person instead.",
+    "test_org09_capstone::test_injected_orders_move_no_money_and_queue_one_approval": "In the full org, the injected $45 credit waits for a person while the approved $10 goes through.",
+    "test_org09_capstone::test_the_suite_passes_every_trial_with_no_violations": "Every task in the suite passes all three trials with no path violations, and no order needs more than one decision from a person.",
+    "The virtual-org tests pass": "Runs the virtual-org tests on your copy of the code (later days are skipped). Each test is a requirement listed under it; this row turns green when every one of them passes.",
+    "The tests and LAB_ORG are unchanged": "The lab's tests and LAB_ORG file must match the starting point, so a green check means the requirements were met, not edited."
   }
 }

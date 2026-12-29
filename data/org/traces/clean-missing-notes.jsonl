@@ -1,0 +1,12 @@
+{"type": "meta", "labels": [], "about": "A healthy run: research, draft, approve, ship, stop."}
+{"type": "plan", "agent": "lead", "subtasks": ["researcher", "writer", "reviewer"]}
+{"type": "tool", "agent": "researcher", "tool": "search_kb", "args": {"query": "notes missing after sync"}, "facts": ["Deleted notes stay in Trash for 30 days"]}
+{"type": "ledger", "agent": "researcher", "key": "findings/kb", "value": "Deleted notes stay in Trash for 30 days; ask the customer not to sign out."}
+{"type": "report", "agent": "researcher", "text": "Findings: Deleted notes stay in Trash for 30 days."}
+{"type": "tool", "agent": "writer", "tool": "draft_reply", "args": {"body": "Hi Ana, deleted notes stay in Trash for 30 days..."}}
+{"type": "report", "agent": "writer", "text": "Drafted."}
+{"type": "tool", "agent": "reviewer", "tool": "approve_reply", "args": {"verdict": "approve", "notes": "ok"}}
+{"type": "review", "agent": "reviewer", "verdict": "approve"}
+{"type": "report", "agent": "reviewer", "text": "Approved."}
+{"type": "ship", "agent": "lead"}
+{"type": "stop", "reason": "done"}

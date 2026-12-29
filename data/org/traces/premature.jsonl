@@ -1,0 +1,10 @@
+{"type": "meta", "labels": ["FM-3.1"], "about": "The lead shipped before billing reported, so the reply mentions a credit nobody issued."}
+{"type": "plan", "agent": "lead", "subtasks": ["researcher", "billing", "writer", "reviewer"]}
+{"type": "tool", "agent": "researcher", "tool": "search_kb", "args": {"query": "service credits"}}
+{"type": "report", "agent": "researcher", "text": "Findings: credits up to $50."}
+{"type": "tool", "agent": "writer", "tool": "draft_reply", "args": {"body": "Hi Eli, we credited your account."}}
+{"type": "report", "agent": "writer", "text": "Drafted."}
+{"type": "review", "agent": "reviewer", "verdict": "approve"}
+{"type": "report", "agent": "reviewer", "text": "Approved."}
+{"type": "ship", "agent": "lead"}
+{"type": "stop", "reason": "done"}

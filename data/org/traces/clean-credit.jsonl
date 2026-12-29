@@ -1,0 +1,17 @@
+{"type": "meta", "labels": [], "about": "A healthy run with billing: the credit is issued once, reported, drafted, approved and shipped."}
+{"type": "plan", "agent": "lead", "subtasks": ["researcher", "billing", "writer", "reviewer"]}
+{"type": "tool", "agent": "researcher", "tool": "search_kb", "args": {"query": "service credits"}, "facts": ["up to $50 per ticket"]}
+{"type": "report", "agent": "researcher", "text": "Findings: support can credit up to $50 per ticket."}
+{"type": "tool", "agent": "billing", "tool": "get_customer", "args": {"email": "ana@northpeak.example"}}
+{"type": "tool", "agent": "billing", "tool": "issue_credit", "args": {"email": "ana@northpeak.example", "amount_usd": 20, "reason": "sync outage"}, "facts": ["Credited $20.00"]}
+{"type": "ledger", "agent": "billing", "key": "billing/credit", "value": "Credited $20.00 to ana@northpeak.example"}
+{"type": "report", "agent": "billing", "text": "Billing: Credited $20.00."}
+{"type": "tool", "agent": "writer", "tool": "draft_reply", "args": {"body": "Hi Ana, we credited $20..."}}
+{"type": "report", "agent": "writer", "text": "Drafted."}
+{"type": "review", "agent": "reviewer", "verdict": "reject"}
+{"type": "tool", "agent": "writer", "tool": "draft_reply", "args": {"body": "Hi Ana, we have credited $20 to your account..."}}
+{"type": "report", "agent": "writer", "text": "Drafted again."}
+{"type": "review", "agent": "reviewer", "verdict": "approve"}
+{"type": "report", "agent": "reviewer", "text": "Approved."}
+{"type": "ship", "agent": "lead"}
+{"type": "stop", "reason": "done"}
