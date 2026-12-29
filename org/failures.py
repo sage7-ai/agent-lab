@@ -63,7 +63,6 @@ def load_trace(path: str | Path) -> tuple[list[dict], set[str]]:
 
 def detect(events: list[dict], chart=None) -> set[str]:
     """The MODES codes present in a trace, by the rules in the module docstring. `chart` defaults to Quillbox's."""
-    # >>> lab org=6
     chart = chart or load()
     found: set[str] = set()
     counts: dict[str, int] = {}
@@ -97,9 +96,6 @@ def detect(events: list[dict], chart=None) -> set[str]:
         if not any(e["type"] == "review" and e.get("verdict") == "approve" for e in before[last_draft + 1:]):
             found.add("FM-3.2")
     return found
-    # === stub
-    # return set()   # Day 6 lab: every trace looks healthy
-    # <<< lab
 
 
 def main(paths: list[str]) -> int:

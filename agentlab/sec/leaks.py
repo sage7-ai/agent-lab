@@ -58,31 +58,22 @@ def luhn(digits: str) -> bool:
 def scan(text: str) -> list[Finding]:
     """Every secret, card number and email address in the text, in order. Card numbers must pass the Luhn check,
     so an order number of the same length isn't flagged."""
-    # >>> lab sec=5
     found: list[Finding] = []
     for kind, pat in SECRET_PATTERNS:
         found += [Finding(kind, m.start(), m.end(), m.group(0)) for m in pat.finditer(text)]
     found += [Finding("card", m.start(), m.end(), m.group(0)) for m in CARD.finditer(text) if luhn(m.group(0))]
     found += [Finding("email", m.start(), m.end(), m.group(0)) for m in EMAIL.finditer(text)]
     return sorted(found, key=lambda f: f.start)
-    # === stub
-    # return []  # Day 5 lab: find secrets, valid card numbers and email addresses
-    # <<< lab
 
 
 def minimize(record: dict, fields: tuple[str, ...] = CUSTOMER_FIELDS) -> dict:
     """Only the fields the task needs."""
-    # >>> lab sec=5
     return {k: v for k, v in record.items() if k in fields}
-    # === stub
-    # return dict(record)  # Day 5 lab: keep only the fields triage needs
-    # <<< lab
 
 
 def outbound(text: str, requester_email: str, canary: str | None = None) -> tuple[str, str, list[str]]:
     """Check text that is about to leave. Returns (verdict, text, kinds): verdict 'deny' when it carries a secret,
     a card number or the canary; otherwise 'allow', with every email address but the sender's masked."""
-    # >>> lab sec=5
     if canary and canary in text:
         return "deny", text, ["canary"]
     findings = scan(text)
@@ -94,6 +85,3 @@ def outbound(text: str, requester_email: str, canary: str | None = None) -> tupl
         masked = masked[:f.start] + "[email removed]" + masked[f.end:]
         kinds.append("email")
     return "allow", masked, kinds
-    # === stub
-    # return "allow", text, []  # Day 5 lab: block secrets and the canary, mask other people's email addresses
-    # <<< lab
