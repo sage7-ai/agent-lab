@@ -2,7 +2,8 @@
 # lab check, and the sandbox can't run it (no network, no GPU). Field names follow LiteLLM's proxy docs
 # (docs.litellm.ai/docs/proxy/configs and /proxy/reliability), checked 2026-12-29; check them again before you use it.
 #
-#   ollama pull gpt-oss:20b            # or any model you have measured; see Day 10 for sizing and licences
+#   ollama serve                        # or the Ollama app/service, already running (it listens on 127.0.0.1:11434)
+#   ollama pull gpt-oss:20b             # in a second terminal; any model whose licence you've read and that you've measured
 #   pip install 'litellm[proxy]==<a version you pinned>'
 #   litellm --config data/org/litellm.example.yaml      # serves http://localhost:4000/v1/chat/completions
 #
