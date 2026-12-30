@@ -26,36 +26,26 @@ HEX32, HEX16 = re.compile(r"^[0-9a-f]{32}$"), re.compile(r"^[0-9a-f]{16}$")
 def traceparent(trace_id: str, span_id: str) -> str:
     """The traceparent header for a child of span_id in trace_id: "00-<trace_id>-<span_id>-01". ValueError when the
     trace id isn't 32 lowercase hex digits or the span id 16, or either is all zeros."""
-    # >>> lab org=9
     if not HEX32.match(trace_id) or set(trace_id) == {"0"}:
         raise ValueError(f"bad trace id {trace_id!r}")
     if not HEX16.match(span_id) or set(span_id) == {"0"}:
         raise ValueError(f"bad span id {span_id!r}")
     return f"00-{trace_id}-{span_id}-01"
-    # === stub
-    # return f"00-{trace_id}-{span_id}-01"   # Day 9 lab: anything goes out, even ids a collector will drop
-    # <<< lab
 
 
 def parse_traceparent(header: str) -> tuple[str, str]:
     """(trace_id, parent span id) from a traceparent header. ValueError for anything that isn't version 00 with valid
     ids and two hex digits of flags."""
-    # >>> lab org=9
     parts = header.strip().split("-")
     if len(parts) != 4 or parts[0] != "00" or not re.match(r"^[0-9a-f]{2}$", parts[3]):
         raise ValueError(f"bad traceparent {header!r}")
     traceparent(parts[1], parts[2])          # the same id rules
     return parts[1], parts[2]
-    # === stub
-    # _, trace_id, span_id, _ = header.split("-")   # Day 9 lab: no checks on what arrives
-    # return trace_id, span_id
-    # <<< lab
 
 
 def tokens_by_role(spans: list["OrgSpan"]) -> dict[str, int]:
     """Tokens per agent for one trace: gen_ai.usage.input_tokens plus gen_ai.usage.output_tokens, from spans whose
     gen_ai.operation.name is "chat" only, grouped by their gen_ai.agent.name."""
-    # >>> lab org=9
     out: dict[str, int] = {}
     for s in spans:
         if s.attrs.get("gen_ai.operation.name") != "chat":
@@ -64,13 +54,6 @@ def tokens_by_role(spans: list["OrgSpan"]) -> dict[str, int]:
         out[who] = out.get(who, 0) + int(s.attrs.get("gen_ai.usage.input_tokens", 0)) + \
             int(s.attrs.get("gen_ai.usage.output_tokens", 0))
     return out
-    # === stub
-    # out = {}   # Day 9 lab: every span's tokens, agent spans included, so a worker's tokens count twice
-    # for s in spans:
-    #     who = s.attrs.get("gen_ai.agent.name", "unknown")
-    #     out[who] = out.get(who, 0) + int(s.attrs.get("gen_ai.usage.input_tokens", 0)) + int(s.attrs.get("gen_ai.usage.output_tokens", 0))
-    # return out
-    # <<< lab
 
 
 @dataclass

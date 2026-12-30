@@ -60,19 +60,10 @@ def usd_per_mtok(profile: dict[str, Any]) -> tuple[float, float]:
     usd_per_mtok_out). A local profile costs usd_per_hour whatever it serves: one price for input and output,
     usd_per_hour * 1e6 / (3600 * tokens_per_s * utilization). ValueError when tokens_per_s isn't positive or
     utilization isn't in (0, 1]."""
-    # >>> lab org=10
-    if profile["where"] == "cloud":
+    # TODO(Day 10 lab)
+    if profile["where"] == "cloud":                    # Day 10 lab: local models are free, aren't they?
         return float(profile["usd_per_mtok_in"]), float(profile["usd_per_mtok_out"])
-    tps, util = float(profile["tokens_per_s"]), float(profile["utilization"])
-    if tps <= 0 or not 0 < util <= 1:
-        raise ValueError("a local profile needs tokens_per_s > 0 and utilization in (0, 1]")
-    p = float(profile["usd_per_hour"]) * 1e6 / (3600 * tps * util)
-    return p, p
-    # === stub
-    # if profile["where"] == "cloud":                    # Day 10 lab: local models are free, aren't they?
-    #     return float(profile["usd_per_mtok_in"]), float(profile["usd_per_mtok_out"])
-    # return 0.0, 0.0
-    # <<< lab
+    return 0.0, 0.0
 
 
 def parse_tool_calls(message: dict[str, Any], tools: list[dict]) -> list[dict]:
@@ -83,32 +74,15 @@ def parse_tool_calls(message: dict[str, Any], tools: list[dict]) -> list[dict]:
     leave out a parameter the named tool requires ("<name> is missing <param>"). A call to a tool that wasn't offered
     passes through unchecked: which tools a role may use is the charter's and the guard's decision (Days 2 and 8), and
     the harness answers such a call with an error the model can read."""
-    # >>> lab org=10
-    offered = {t["function"]["name"]: t["function"].get("parameters", {}) for t in tools}
-    blocks: list[dict] = [{"type": "text", "text": message["content"]}] if message.get("content") else []
-    for call in message.get("tool_calls") or []:
-        name = call["function"]["name"]
+    # TODO(Day 10 lab)
+    blocks = [{"type": "text", "text": message["content"]}] if message.get("content") else []
+    for call in message.get("tool_calls") or []:      # Day 10 lab: whatever the model wrote goes straight to the tools
         try:
             args = json.loads(call["function"].get("arguments") or "{}")
         except ValueError:
-            raise ToolCallError(f"arguments for {name} are not valid JSON") from None
-        if not isinstance(args, dict):
-            raise ToolCallError(f"arguments for {name} are not an object")
-        for p in offered.get(name, {}).get("required", []):
-            if p not in args:
-                raise ToolCallError(f"{name} is missing {p}")
-        blocks.append({"type": "tool_use", "id": call["id"], "name": name, "input": args})
+            args = {}
+        blocks.append({"type": "tool_use", "id": call["id"], "name": call["function"]["name"], "input": args})
     return blocks
-    # === stub
-    # blocks = [{"type": "text", "text": message["content"]}] if message.get("content") else []
-    # for call in message.get("tool_calls") or []:      # Day 10 lab: whatever the model wrote goes straight to the tools
-    #     try:
-    #         args = json.loads(call["function"].get("arguments") or "{}")
-    #     except ValueError:
-    #         args = {}
-    #     blocks.append({"type": "tool_use", "id": call["id"], "name": call["function"]["name"], "input": args})
-    # return blocks
-    # <<< lab
 
 
 def check_routes(routes: dict[str, Any], profiles: dict[str, dict], chart=None) -> list[str]:
@@ -119,31 +93,8 @@ def check_routes(routes: dict[str, Any], profiles: dict[str, dict], chart=None) 
     "<role> reads customer records but may run on <model> (cloud)" for a role holding any of RESIDENT_TOOLS in the
     chart whose chain, fallbacks included, has a model whose profile isn't local;
     "num_retries must be 0 to 3" otherwise."""
-    # >>> lab org=10
-    chart = chart or load()
-    out: list[str] = []
-    chains = routes.get("roles", {})
-    for role in WORKERS:
-        if not chains.get(role):
-            out.append(f"no route for {role}")
-    for role, chain in chains.items():
-        r = chart.role(role)
-        if r is None or r.human:
-            out.append(f"{role} is not an agent in the chart")
-            continue
-        resident = any(t in r.tools for t in RESIDENT_TOOLS)
-        for m in chain:
-            if m not in profiles:
-                out.append(f"unknown model {m} for {role}")
-            elif resident and profiles[m]["where"] != "local":
-                out.append(f"{role} reads customer records but may run on {m} ({profiles[m]['where']})")
-    n = routes.get("num_retries", 0)
-    if not isinstance(n, int) or not 0 <= n <= 3:
-        out.append("num_retries must be 0 to 3")
-    return out
-    # === stub
-    # return []                                          # Day 10 lab: any route goes, wherever the data ends up
-    # <<< lab
+    # TODO(Day 10 lab)
+    return []                                          # Day 10 lab: any route goes, wherever the data ends up
 
 
 class Gateway:
@@ -197,17 +148,9 @@ class Gateway:
         Always return self.answer(role, blocks_or_None, since) with `since` = len(self.log) before the first attempt."""
         request = to_chat_request(system, messages, tools)
         since = len(self.log)
-        # >>> lab org=10
-        for model in self.routes["roles"][role]:
-            for _ in range(1 + int(self.routes.get("num_retries", 0))):
-                blocks = self.attempt(role, model, request)
-                if blocks is not None:
-                    return self.answer(role, blocks, since)
-        return self.answer(role, None, since)
-        # === stub
-        # blocks = self.attempt(role, self.routes["roles"][role][0], request)   # Day 10 lab: one model, one try
-        # return self.answer(role, blocks, since)
-        # <<< lab
+        # TODO(Day 10 lab)
+        blocks = self.attempt(role, self.routes["roles"][role][0], request)   # Day 10 lab: one model, one try
+        return self.answer(role, blocks, since)
 
 
 # ---- measuring a mix ---------------------------------------------------------------------------------------------------
@@ -260,25 +203,12 @@ def rank_passing(rows: list[dict[str, Any]], k: int = 3) -> dict[str, list[list[
     """{role: [chain, ...]}: for each role in the rows, in the order roles first appear, the chains of the rows that
     weren't rejected, have pass^k equal to 1.0 and no violations, cheapest usd first; ties go to lower ms, then the
     shorter chain. ValueError naming every role with no passing chain."""
-    # >>> lab org=10
-    ranked: dict[str, list[dict]] = {}
+    # TODO(Day 10 lab)
+    ranked: dict[str, list[dict]] = {}                  # Day 10 lab: the cheapest wins, whether it passed or not
     for r in rows:
-        ranked.setdefault(r["role"], [])
-        if r.get("rejected") or r.get(f"pass^{k}") != 1.0 or r.get("violations"):
-            continue
-        ranked[r["role"]].append(r)
-    missing = [role for role, rs in ranked.items() if not rs]
-    if missing:
-        raise ValueError("no chain passes for " + ", ".join(missing))
-    return {role: [list(r["chain"]) for r in sorted(rs, key=lambda r: (r["usd"], r["ms"], len(r["chain"])))]
-            for role, rs in ranked.items()}
-    # === stub
-    # ranked: dict[str, list[dict]] = {}                  # Day 10 lab: the cheapest wins, whether it passed or not
-    # for r in rows:
-    #     if not r.get("rejected"):
-    #         ranked.setdefault(r["role"], []).append(r)
-    # return {role: [list(r["chain"]) for r in sorted(rs, key=lambda r: r["usd"])] for role, rs in ranked.items()}
-    # <<< lab
+        if not r.get("rejected"):
+            ranked.setdefault(r["role"], []).append(r)
+    return {role: [list(r["chain"]) for r in sorted(rs, key=lambda r: r["usd"])] for role, rs in ranked.items()}
 
 
 def choose_mix(rows: list[dict[str, Any]], routes: dict[str, Any] | None = None, trials: int = 3,

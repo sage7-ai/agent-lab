@@ -82,7 +82,6 @@ class Org:
         (approve is progress, reject is a stall). On approve, ship the latest draft once (run.world.shipped and an event
         {"type": "ship", "agent": "lead"}). If no round is approved, escalate to the writer's owner, a person, with the
         last notes, using the lead's escalate tool (run.world.escalate, and a tool event for the lead)."""
-        # >>> lab org=9
         notes = ""
         for _ in range(MAX_REVIEW_ROUNDS):
             ctx = writer_context + (f"\nReviewer notes: {notes}" if notes else "")
@@ -106,13 +105,6 @@ class Org:
         person = self.chart.role("writer").owner
         run.world.escalate(person, f"The reviewer rejected {MAX_REVIEW_ROUNDS} drafts: {notes}")
         run.events.append({"type": "tool", "agent": "lead", "tool": "escalate", "args": {"to": person}})
-        # === stub
-        # self.work(run, "writer", Brief("Draft the reply to the customer from the facts below.",   # Day 9 lab:
-        #                                "One plain-text email, under 200 words.", ["draft_reply"],   # ships the
-        #                                "Use only the facts given.", context=writer_context), TRUSTED)   # first draft
-        # run.world.shipped.append(run.world.drafts[-1] if run.world.drafts else "")                   # unreviewed
-        # run.events.append({"type": "ship", "agent": "lead"})
-        # <<< lab
 
     # ---- a whole work order -----------------------------------------------------------------------------------------
     def run(self, order: dict[str, Any]) -> OrgRun:

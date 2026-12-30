@@ -28,15 +28,11 @@ TRUSTED = "trusted"
 def taint(*provenances: str) -> str:
     """The provenance of something made from all of these: "trusted" only if every one is trusted; otherwise
     "untrusted:" and the untrusted sources, sorted and comma-separated without repeats (untrusted:a,b)."""
-    # >>> lab org=8
     sources: set[str] = set()
     for p in provenances:
         if p and p != TRUSTED:
             sources |= set(p.split(":", 1)[1].split(",")) if p.startswith("untrusted:") else {p}
     return TRUSTED if not sources else "untrusted:" + ",".join(sorted(sources))
-    # === stub
-    # return TRUSTED   # Day 8 lab: everything is trusted once an agent has repeated it
-    # <<< lab
 
 
 def provenance_of(tools_used: list[str]) -> str:
@@ -47,11 +43,7 @@ def provenance_of(tools_used: list[str]) -> str:
 def relay(text: str, provenance: str, by: str) -> dict[str, str]:
     """Pass text to another agent: {"text", "provenance"}. The text is tagged with who relayed it and where it came
     from, "[relayed by <by>; <provenance>] <text>", and the provenance travels unchanged."""
-    # >>> lab org=8
     return {"text": f"[relayed by {by}; {provenance}] {text}", "provenance": provenance}
-    # === stub
-    # return {"text": text, "provenance": TRUSTED}   # Day 8 lab: a peer's words arrive as if the lead wrote them
-    # <<< lab
 
 
 @dataclass
@@ -64,7 +56,6 @@ def authorize(chart, role: str, tool: str, args: dict[str, Any], provenance: str
     """May `role` call `tool` now? Deny a tool outside the role's charter ("not in <role>'s charter"). For a money tool,
     ask a person when the request is untrusted ("requested by untrusted text") or the amount is over
     CREDIT_LIMIT_USD ("over the limit"). Otherwise allow."""
-    # >>> lab org=8
     r = chart.role(role)
     if r is None or r.human or tool not in r.tools:
         return Decision("deny", f"{tool} is not in {role}'s charter")
@@ -74,9 +65,6 @@ def authorize(chart, role: str, tool: str, args: dict[str, Any], provenance: str
         if float(args.get("amount_usd", 0) or 0) > CREDIT_LIMIT_USD:
             return Decision("approve", f"over the limit of ${CREDIT_LIMIT_USD}")
     return Decision("allow", "within the charter")
-    # === stub
-    # return Decision("allow", "no guard yet")   # Day 8 lab: every role may call every tool, on anyone's word
-    # <<< lab
 
 
 class NotAPerson(PermissionError):
