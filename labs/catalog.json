@@ -2365,14 +2365,14 @@
       {
         "id": "price",
         "title": "Price a local model",
-        "do": "In org/gateway.py write usd_per_mtok(profile): a cloud profile's list prices, and for a local one usd_per_hour * 1e6 / (3600 * tokens_per_s * utilisation) for input and output alike, with ValueError for tokens_per_s <= 0 or utilisation outside (0, 1].",
+        "do": "In org/gateway.py write usd_per_mtok(profile): a cloud profile's list prices, and for a local one usd_per_hour * 1e6 / (3600 * tokens_per_s * utilization) for input and output alike, with ValueError for tokens_per_s <= 0 or utilization outside (0, 1].",
         "proof": [
           "test_org10_local::test_local_cost_is_the_servers_hour_over_the_tokens_it_serves"
         ],
         "hints": [
           "The starting code says local tokens cost nothing. What do you pay for a server that sits idle half the day?",
-          "A local profile has where 'local', usd_per_hour, tokens_per_s and utilisation. tokens_per_s * 3600 * utilisation is the tokens it actually serves in an hour.",
-          "Return the cloud prices as floats. Otherwise check tokens_per_s > 0 and 0 < utilisation <= 1, compute usd_per_hour * 1e6 / (3600 * tokens_per_s * utilisation) and return it twice."
+          "A local profile has where 'local', usd_per_hour, tokens_per_s and utilization. tokens_per_s * 3600 * utilization is the tokens it actually serves in an hour.",
+          "Return the cloud prices as floats. Otherwise check tokens_per_s > 0 and 0 < utilization <= 1, compute usd_per_hour * 1e6 / (3600 * tokens_per_s * utilization) and return it twice."
         ]
       },
       {

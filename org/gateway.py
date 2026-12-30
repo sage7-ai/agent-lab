@@ -58,14 +58,14 @@ def load_routes(path: Path = ROUTES) -> dict[str, Any]:
 def usd_per_mtok(profile: dict[str, Any]) -> tuple[float, float]:
     """(input, output) US dollars per million tokens. A cloud profile carries its list prices (usd_per_mtok_in,
     usd_per_mtok_out). A local profile costs usd_per_hour whatever it serves: one price for input and output,
-    usd_per_hour * 1e6 / (3600 * tokens_per_s * utilisation). ValueError when tokens_per_s isn't positive or
-    utilisation isn't in (0, 1]."""
+    usd_per_hour * 1e6 / (3600 * tokens_per_s * utilization). ValueError when tokens_per_s isn't positive or
+    utilization isn't in (0, 1]."""
     # >>> lab org=10
     if profile["where"] == "cloud":
         return float(profile["usd_per_mtok_in"]), float(profile["usd_per_mtok_out"])
-    tps, util = float(profile["tokens_per_s"]), float(profile["utilisation"])
+    tps, util = float(profile["tokens_per_s"]), float(profile["utilization"])
     if tps <= 0 or not 0 < util <= 1:
-        raise ValueError("a local profile needs tokens_per_s > 0 and utilisation in (0, 1]")
+        raise ValueError("a local profile needs tokens_per_s > 0 and utilization in (0, 1]")
     p = float(profile["usd_per_hour"]) * 1e6 / (3600 * tps * util)
     return p, p
     # === stub

@@ -22,12 +22,12 @@ def call(name, arguments, id="call_1"):
 
 def test_local_cost_is_the_servers_hour_over_the_tokens_it_serves():
     assert usd_per_mtok(PROFILES["cloud"]) == (2.0, 8.0)
-    busy = {"where": "local", "usd_per_hour": 3.6, "tokens_per_s": 1000, "utilisation": 1.0}
+    busy = {"where": "local", "usd_per_hour": 3.6, "tokens_per_s": 1000, "utilization": 1.0}
     assert usd_per_mtok(busy) == pytest.approx((1.0, 1.0))
-    idle = dict(busy, utilisation=0.25)
+    idle = dict(busy, utilization=0.25)
     assert usd_per_mtok(idle) == pytest.approx((4.0, 4.0))          # the same server, a quarter as busy: 4x the price
     with pytest.raises(ValueError):
-        usd_per_mtok(dict(busy, utilisation=0))
+        usd_per_mtok(dict(busy, utilization=0))
 
 
 def test_tool_calls_in_chat_completions_shape_become_tool_use_blocks():
