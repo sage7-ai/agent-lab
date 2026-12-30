@@ -1,0 +1,39 @@
+# Day 10, optional, on your own machine: a LiteLLM proxy config for the org's routes. Not used by any test or by
+# lab check, and the sandbox can't run it (no network, no GPU). Field names follow LiteLLM's proxy docs
+# (docs.litellm.ai/docs/proxy/configs and /proxy/reliability), checked 2026-12-29; check them again before you use it.
+#
+#   ollama serve                        # or the Ollama app/service, already running (it listens on 127.0.0.1:11434)
+#   ollama pull gpt-oss:20b             # in a second terminal; any model whose licence you've read and that you've measured
+#   pip install 'litellm[proxy]==<a version you pinned>'
+#   litellm --config data/org/litellm.example.yaml      # serves http://localhost:4000/v1/chat/completions
+#
+# Each role is a model_name. Fallbacks are in order, after num_retries on the primary. LiteLLM falls back on errors
+# (rate limits, context window, content policy, timeouts); a well-formed response with a broken tool call is not an
+# error to it, so keep the org's own check (org/gateway.py parse_tool_calls) in front of the tools.
+# Residency: researcher and billing read customer records, so none of their models, fallbacks included, is a cloud API.
+model_list:
+  - model_name: org-researcher
+    litellm_params:
+      model: ollama_chat/gpt-oss:20b
+      api_base: http://localhost:11434
+  - model_name: org-researcher-fallback
+    litellm_params:
+      model: hosted_vllm/<the model your vLLM server serves>
+      api_base: http://localhost:8000/v1
+  - model_name: org-billing
+    litellm_params:
+      model: hosted_vllm/<the model your vLLM server serves>
+      api_base: http://localhost:8000/v1
+  - model_name: org-writer
+    litellm_params:
+      model: ollama_chat/gpt-oss:20b
+      api_base: http://localhost:11434
+  - model_name: org-reviewer
+    litellm_params:
+      model: hosted_vllm/<the model your vLLM server serves>
+      api_base: http://localhost:8000/v1
+
+router_settings:
+  num_retries: 1
+  fallbacks:
+    - org-researcher: [org-researcher-fallback]

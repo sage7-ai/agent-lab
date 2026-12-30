@@ -75,7 +75,7 @@ def transform(src: str, day: int, track: str = "day") -> str:
 
 
 MARKER = {"day": "LAB_DAY", "harness": "LAB_HARNESS", "sec": "LAB_SEC", "org": "LAB_ORG"}
-DAYS = {"day": 10, "harness": 10, "sec": 7, "org": 9}   # how many days each track has
+DAYS = {"day": 10, "harness": 10, "sec": 7, "org": 10}   # how many days each track has
 
 
 def cut(day: int, out_dir: Path, track: str = "day") -> None:

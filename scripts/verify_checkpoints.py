@@ -21,7 +21,7 @@ def pytest(cwd: Path, *args: str) -> subprocess.CompletedProcess:
 
 
 TRACKS = {"day": ("day", "--lab-days", 10), "harness": ("harness", "--harness-days", 10), "sec": ("sec", "--sec-days", 7),
-          "org": ("org", "--org-days", 9)}
+          "org": ("org", "--org-days", 10)}
 
 
 def main() -> None:

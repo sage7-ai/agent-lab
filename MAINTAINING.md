@@ -77,8 +77,8 @@ agent-lab/
     make_fixtures.py, checkpoint.py, verify_checkpoints.py
   agentlab/sec/   the security track's layers (Securing AI agents); see "The security track" below
   org/            the virtual org (Build a virtual org), on top of harness/; see "The virtual-org track" below
-  tests/test_dayNN_*.py   the day track's tests; conftest maps files to days. 284 tests on main (218 before the
-                          virtual-org track, 163 before the security track); on day-10, 108 (80 run, 28 skipped)
+  tests/test_dayNN_*.py   the day track's tests; conftest maps files to days. 296 tests on main (284 before virtual-org
+                          Day 10, 218 before the virtual-org track, 163 before the security track); on day-10, 108 (80 run, 28 skipped)
 ```
 
 ## Starter code per day
@@ -229,6 +229,7 @@ library only; every lab is offline and deterministic.
 | 7 | `org-07` | `outcome`, `trajectory`, `pass_hat_k`, `kappa`, `position_bias` (evals.py) | `test_org07_evals.py` |
 | 8 | `org-08` | `taint`, `relay`, `authorize` (guard.py) | `test_org08_guard.py` |
 | 9 | `org-09` | `traceparent`, `parse_traceparent`, `tokens_by_role` (observe.py), `Org.review_and_ship` (team.py) | `test_org09_capstone.py` |
+| 10 | `org-10` | `usd_per_mtok`, `parse_tool_calls`, `check_routes`, `Gateway.complete`, `rank_passing` (gateway.py) | `test_org10_local.py` |
 
 - Fences are `# >>> lab org=N`; branches carry `LAB_ORG`. The other tracks' fences keep their solutions on an org
   branch, and every org test is skipped on a `day-NN`, `harness-NN` or `sec-NN` branch (conftest). `lab check` on an
@@ -242,28 +243,41 @@ library only; every lab is offline and deterministic.
   changes nothing on disk. Data: `data/org/` (README there).
 - Commands: `python -m org.decide` (Day 1's token comparison), `python -m org.charter [chart.json]`,
   `python -m org.failures [traces...]`, `python -m org.team [--trials N] [--task ID]` (the capstone suite; exit 1 unless
-  pass^k is 1 with no trajectory violations).
+  pass^k is 1 with no trajectory violations), `python -m org.gateway [--trials N]` (Day 10: sweep each role's
+  candidate model chains, run mixes of the passing ones together cheapest first, compare with all-cloud).
+- Day 10 (local and open-weight models): `org/profiles.py` (not a lab) plays model servers in the OpenAI-compatible
+  Chat Completions shape from **illustrative** profiles in `data/org/models.json` (`cloud`, `local-large`, `local-mid`,
+  `local-small`: invented prices, speeds and tool-call fault rates; no real model is named). Which call fails is a hash
+  of (model, role, the server's call counter), so runs repeat exactly but the trials of one task differ, and pass^3
+  is lower than one trial suggests. Faults only corrupt or drop calls the stand-in made, so they can lose work but
+  never move money. `data/org/litellm.example.yaml` is for learners' own machines and isn't loaded by any test.
+  `python -m org.gateway` takes about 3 seconds; `test_org10_local.py` runs one sweep (about 20 suites).
 - Known limits, stated in the code: the lead is code (an application-defined workflow), not a model; the stand-ins'
   token counts are estimates (about four characters per token), so Day 1's multiple says nothing about real models;
   the A2A module models the spec's card fields and task states in process, with no network or signatures; Day 6's six
-  detectors cover six of MAST's fourteen modes, the ones a rule can find.
+  detectors cover six of MAST's fourteen modes, the ones a rule can find; Day 10's latencies are computed from the
+  profiles, never measured, and its local price assumes one blended token rate for prefill and decode.
 - At each start branch at least one test of the day fails and earlier days pass. A few tests hold before the work and
   guard it after (the shipped chart and cards are valid, clean traces stay clean, a trusted credit goes through, only
   a person decides an approval, the injected O07 credit is queued even before Day 9's review step).
 
 ```bash
 python scripts/verify_checkpoints.py org
-for n in 01 02 03 04 05 06 07 08 09; do
+for n in 01 02 03 04 05 06 07 08 09 10; do
   python scripts/checkpoint.py --track org --day ${n#0} --out ../agent-lab-org-$n
   # then commit that tree to branch org-$n (one commit on top of main)
 done
-python scripts/verify_lab_guides.py virtual-org/1 virtual-org/2 ... virtual-org/9
+python scripts/verify_lab_guides.py virtual-org/1 virtual-org/2 ... virtual-org/10
 ```
 
 `verify_checkpoints.py org` passed for all nine days on 2026-12-29, the other three tracks still pass, and
 `verify_lab_guides.py` passed for the nine virtual-org labs, from the virtual-org-track commit with the org branches
 cut from it. Nothing in the other tracks' code or tests changed (only the shared tooling learned the fourth track),
 so their branches were not re-cut.
+
+Day 10 (2026-12-29) added `org/profiles.py`, `org/gateway.py`, `data/org/{models,routes}.json`,
+`data/org/litellm.example.yaml` and `tests/test_org10_local.py`, and changed no earlier org code or test, so
+`org-01`…`org-09` were not re-cut; only `org-10` was cut. `verify_checkpoints.py org` passed for all ten days.
 
 ## Lab catalogue and checks
 
