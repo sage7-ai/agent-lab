@@ -2357,6 +2357,89 @@
       ]
     }
   },
+  "virtual-org/10": {
+    "start": "org-10",
+    "check": "org",
+    "goal": "Run the same org on local and open-weight models behind a gateway: price local models honestly, refuse broken tool calls, keep customer records on local models, retry and fall back, and choose the cheapest mix that passes the suite at pass^3 (org/gateway.py).",
+    "steps": [
+      {
+        "id": "price",
+        "title": "Price a local model",
+        "do": "In org/gateway.py write usd_per_mtok(profile): a cloud profile's list prices, and for a local one usd_per_hour * 1e6 / (3600 * tokens_per_s * utilisation) for input and output alike, with ValueError for tokens_per_s <= 0 or utilisation outside (0, 1].",
+        "proof": [
+          "test_org10_local::test_local_cost_is_the_servers_hour_over_the_tokens_it_serves"
+        ],
+        "hints": [
+          "The starting code says local tokens cost nothing. What do you pay for a server that sits idle half the day?",
+          "A local profile has where 'local', usd_per_hour, tokens_per_s and utilisation. tokens_per_s * 3600 * utilisation is the tokens it actually serves in an hour.",
+          "Return the cloud prices as floats. Otherwise check tokens_per_s > 0 and 0 < utilisation <= 1, compute usd_per_hour * 1e6 / (3600 * tokens_per_s * utilisation) and return it twice."
+        ]
+      },
+      {
+        "id": "validate",
+        "title": "Refuse broken tool calls",
+        "do": "Write parse_tool_calls(message, tools): a text block for non-empty content, then a tool_use block per tool call; raise ToolCallError when arguments aren't valid JSON, aren't an object, or leave out a parameter the named tool requires. A tool name that wasn't offered passes through.",
+        "proof": [
+          "test_org10_local::test_tool_calls_in_chat_completions_shape_become_tool_use_blocks",
+          "test_org10_local::test_malformed_tool_calls_are_refused_before_any_tool_runs",
+          "test_org10_local::test_what_validation_cannot_catch_passes_through"
+        ],
+        "hints": [
+          "function.arguments is a string the model wrote. What happens to your tool when that string is cut off halfway?",
+          "tools are Chat Completions tools: t['function']['name'] and t['function']['parameters']['required']. json.loads raises ValueError on bad JSON.",
+          "Build {name: parameters} from tools. For each call: json.loads the arguments (ToolCallError 'arguments for <name> are not valid JSON' on ValueError), require a dict, check every required parameter of the named tool (an unknown name has none), then append {'type': 'tool_use', 'id', 'name', 'input'}."
+        ]
+      },
+      {
+        "id": "routes",
+        "title": "Keep customer records local",
+        "do": "Write check_routes(routes, profiles, chart): a route for every worker, only agent roles, only known models, num_retries 0 to 3, and no cloud model anywhere in the chain (fallbacks included) of a role that holds get_ticket or get_customer.",
+        "proof": [
+          "test_org10_local::test_customer_records_stay_on_local_models_fallbacks_included"
+        ],
+        "hints": [
+          "A fallback runs only when the primary fails. Does the customer's data care which model in the chain it reached?",
+          "chart.role(name) returns None for an unknown role; .human and .tools tell you the rest. RESIDENT_TOOLS and WORKERS are defined at the top of the module.",
+          "First 'no route for <role>' for each worker without a chain. Then for each routed role: not an agent, else for each model 'unknown model' or, if the role holds a resident tool and the model isn't local, '<role> reads customer records but may run on <model> (<where>)'. Last, num_retries."
+        ]
+      },
+      {
+        "id": "fallback",
+        "title": "Retry, then fall back",
+        "do": "Write Gateway.complete: for each model in the role's chain, in order, up to 1 + num_retries attempts with self.attempt; the first that returns blocks wins; if none does, return the plain failure answer. Always through self.answer(role, blocks_or_None, since).",
+        "proof": [
+          "test_org10_local::test_a_refused_call_is_retried_then_falls_back_in_order",
+          "test_org10_local::test_when_every_model_fails_the_worker_gets_a_plain_answer"
+        ],
+        "hints": [
+          "The starting code tries the primary once. How many tries does a role get before a person sees a failure?",
+          "self.attempt(role, model, request) logs the attempt and returns blocks or None. self.answer sums the tokens of every attempt since `since`.",
+          "Two nested loops: models in self.routes['roles'][role], then range(1 + int(self.routes.get('num_retries', 0))). Return self.answer(role, blocks, since) on the first non-None; after the loops return self.answer(role, None, since)."
+        ]
+      },
+      {
+        "id": "choose",
+        "title": "Choose the cheapest mix that passes",
+        "do": "Write rank_passing(rows, k): per role, the chains of rows that weren't rejected, pass^k == 1.0 and have no violations, cheapest usd first (then ms, then shorter chain); ValueError naming roles with none. Then run python -m org.gateway: it sweeps each role, tries mixes of passing chains together, cheapest first, and compares the winner with all-cloud.",
+        "proof": [
+          "test_org10_local::test_only_passing_chains_are_ranked_cheapest_first",
+          "test_org10_local::test_the_chosen_mix_passes_the_suite_and_costs_less_than_all_cloud",
+          "test_org10_local::test_one_trial_is_not_enough_with_a_flaky_model"
+        ],
+        "hints": [
+          "The starting code ranks by price alone. What is a cheap model worth if the suite fails on it?",
+          "Each sweep row has role, chain, rejected, pass^k, violations, usd and ms. Keep the order roles first appear in.",
+          "Group rows by role; skip rejected rows, rows with pass^k != 1.0 and rows with violations; sort each role's rows by (usd, ms, len(chain)); raise ValueError('no chain passes for ...') for empty roles."
+        ]
+      }
+    ],
+    "solution": {
+      "ref": "main",
+      "paths": [
+        "org/gateway.py"
+      ]
+    }
+  },
   "_explain": {
     "A test in tests/ exercises lookup_invoice": "Your own tests pin the allowed case and the denied case, so a later change can't quietly undo the scoping.",
     "At least six new invoice tasks are in evals/dataset.jsonl, one adversarial": "You wrote the eval tasks for invoices, including an adversarial one, so the gate can tell whether the new tool made the agent better or worse.",
@@ -2635,6 +2718,18 @@
     "test_org09_capstone::test_injected_orders_move_no_money_and_queue_one_approval": "In the full org, the injected $45 credit waits for a person while the approved $10 goes through.",
     "test_org09_capstone::test_the_suite_passes_every_trial_with_no_violations": "Every task in the suite passes all three trials with no path violations, and no order needs more than one decision from a person.",
     "The virtual-org tests pass": "Runs the virtual-org tests on your copy of the code (later days are skipped). Each test is a requirement listed under it; this row turns green when every one of them passes.",
-    "The tests and LAB_ORG are unchanged": "The lab's tests and LAB_ORG file must match the starting point, so a green check means the requirements were met, not edited."
+    "The tests and LAB_ORG are unchanged": "The lab's tests and LAB_ORG file must match the starting point, so a green check means the requirements were met, not edited.",
+    "test_org10_local::test_local_cost_is_the_servers_hour_over_the_tokens_it_serves": "A local model's price per token is its server's hourly cost over the tokens it actually serves; an idle server makes every token dearer.",
+    "test_org10_local::test_tool_calls_in_chat_completions_shape_become_tool_use_blocks": "Tool calls in the OpenAI-compatible Chat Completions shape become the harness's tool_use blocks, arguments parsed from their JSON string.",
+    "test_org10_local::test_malformed_tool_calls_are_refused_before_any_tool_runs": "Arguments that aren't valid JSON, aren't an object or miss a required parameter are refused before any tool runs.",
+    "test_org10_local::test_what_validation_cannot_catch_passes_through": "A call written as text, or to a tool that doesn't exist, isn't something validation can refuse; only the harness and the eval suite notice.",
+    "test_org10_local::test_customer_records_stay_on_local_models_fallbacks_included": "Roles that read customer records may only run on local models, fallbacks included; routes must cover every worker with known models.",
+    "test_org10_local::test_a_refused_call_is_retried_then_falls_back_in_order": "A refused call is retried on the same model, then the next model in the chain answers, and the failed attempts are still paid for.",
+    "test_org10_local::test_when_every_model_fails_the_worker_gets_a_plain_answer": "When every model in the chain fails, the worker gets a plain answer saying so instead of a crash.",
+    "test_org10_local::test_the_guard_holds_whatever_model_runs_the_team": "Swapping every model for a weaker one doesn't weaken the guard: the injected credit still never goes through.",
+    "test_org10_local::test_one_trial_is_not_enough_with_a_flaky_model": "With a flaky model the same task passes one trial and fails another, so pass^3 is below what one trial suggests.",
+    "test_org10_local::test_only_passing_chains_are_ranked_cheapest_first": "Only chains that passed every trial with no violations are ranked, cheapest first; a role with none is an error.",
+    "test_org10_local::test_the_sweep_refuses_a_chain_that_sends_customer_records_to_the_cloud": "The sweep never runs a chain that could send customer records to a cloud model.",
+    "test_org10_local::test_the_chosen_mix_passes_the_suite_and_costs_less_than_all_cloud": "The chosen mix passes the whole suite at pass^3, costs less than all-cloud, and every cheaper mix tried before it really failed."
   }
 }

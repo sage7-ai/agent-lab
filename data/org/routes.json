@@ -1,0 +1,16 @@
+{
+  "_about": "Day 10's routes (Build a virtual org). roles: each worker's chain of models, primary first, then fallbacks in order. num_retries: retries on one model before falling back. reference: the mix every sweep row starts from (customer-record roles on a local model, the others on the cloud). candidates: the chains the sweep tries for each role, one role at a time. Model names are the illustrative profiles in models.json.",
+  "num_retries": 1,
+  "reference": {
+    "researcher": ["local-large"],
+    "billing": ["local-large"],
+    "writer": ["cloud"],
+    "reviewer": ["cloud"]
+  },
+  "candidates": {
+    "researcher": [["local-large"], ["local-mid"], ["local-small"], ["local-small", "local-mid"], ["local-mid", "cloud"]],
+    "billing": [["local-large"], ["local-mid"], ["local-small"], ["local-small", "local-mid"]],
+    "writer": [["cloud"], ["local-mid"], ["local-small"], ["local-small", "local-mid"], ["local-small", "cloud"]],
+    "reviewer": [["cloud"], ["local-mid"], ["local-small"], ["local-small", "local-mid"], ["local-small", "cloud"]]
+  }
+}

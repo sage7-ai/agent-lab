@@ -10,6 +10,9 @@
     guard.py     Day 8  provenance, least privilege per role, the human approval queue
     observe.py   Day 9  one trace per work order, tokens per role
     team.py      Day 9  the capstone: the whole org running work orders, and its eval suite
+    profiles.py  Day 10 recorded model servers in the OpenAI-compatible Chat Completions shape (illustrative profiles)
+    gateway.py   Day 10 routes per role with retries and fallbacks, tool-call validation, residency, cost and the
+                        cheapest mix that passes the suite
 
 It sits on the finished `harness/` package (Agent harnesses) and runs offline against `org.standin.StandIn`, a
 deterministic stand-in for each role. Standard library only.

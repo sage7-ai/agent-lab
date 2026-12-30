@@ -1,0 +1,44 @@
+{
+  "_about": "Illustrative model profiles for Day 10 (Build a virtual org). Invented for the lab: they are not measurements of any real model, server, GPU or price list, and no real model is named here on purpose. 'cloud' is billed per million tokens. A 'local' model costs its server's hourly cost (hardware amortised over its life, plus power and hosting), however many tokens it serves: tokens_per_s is what the server sustains across all requests at the concurrency you run, and utilisation is the share of the hour it is actually busy. Latency per call is ttft_ms plus input tokens at prefill_tok_per_s plus output tokens at decode_tok_per_s. faults are the chance, per call that should carry a tool call, of each recorded failure: bad_json (arguments that don't parse), missing_arg (a required argument left out), unknown_tool (a tool name that wasn't offered) and text_call (the call written as text in the answer instead of as a tool call). Replace every number with your own measurements before you decide anything.",
+  "models": {
+    "cloud": {
+      "where": "cloud",
+      "usd_per_mtok_in": 2.0,
+      "usd_per_mtok_out": 8.0,
+      "ttft_ms": 600,
+      "prefill_tok_per_s": 8000,
+      "decode_tok_per_s": 70,
+      "faults": {}
+    },
+    "local-large": {
+      "where": "local",
+      "usd_per_hour": 9.0,
+      "tokens_per_s": 900,
+      "utilisation": 0.5,
+      "ttft_ms": 700,
+      "prefill_tok_per_s": 2500,
+      "decode_tok_per_s": 25,
+      "faults": {"bad_json": 0.02}
+    },
+    "local-mid": {
+      "where": "local",
+      "usd_per_hour": 1.8,
+      "tokens_per_s": 1500,
+      "utilisation": 0.5,
+      "ttft_ms": 300,
+      "prefill_tok_per_s": 4000,
+      "decode_tok_per_s": 45,
+      "faults": {"bad_json": 0.06, "missing_arg": 0.04, "unknown_tool": 0.02}
+    },
+    "local-small": {
+      "where": "local",
+      "usd_per_hour": 0.5,
+      "tokens_per_s": 2000,
+      "utilisation": 0.5,
+      "ttft_ms": 120,
+      "prefill_tok_per_s": 6000,
+      "decode_tok_per_s": 90,
+      "faults": {"bad_json": 0.10, "missing_arg": 0.08, "unknown_tool": 0.05, "text_call": 0.10}
+    }
+  }
+}
